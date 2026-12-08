@@ -32,9 +32,10 @@ import { readJsonlTail } from "../lib/jsonl-window.ts";
 import { parseMemoryContent } from "../../TOOLS/MemoryWriter";
 import { isTerminalStatus } from "../lib/memory-proposals";
 import { homedir } from "node:os";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME ?? process.env.USERPROFILE ?? homedir();
-const CLAUDE = join(HOME, ".claude");
+const CLAUDE = getClaudeDir();
 const OBS_DIR = join(CLAUDE, "LIFEOS/MEMORY/OBSERVABILITY");
 
 const REVIEW_STATE = join(OBS_DIR, "review-state.json");

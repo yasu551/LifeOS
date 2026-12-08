@@ -1,10 +1,10 @@
-import { homedir } from "node:os";
 import { join } from "node:path";
 import { loadValidRings, type RingPolicy } from "../../RINGS/policy.ts";
 import { identityBlock, type Speaker } from "./identity.ts";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
-const { inference } = await import(join(homedir(), ".claude/LIFEOS/TOOLS/Inference.ts"));
-const { getDAName, getPrincipalName } = await import(join(homedir(), ".claude/hooks/lib/identity.ts"));
+const { inference } = await import(join(getClaudeDir(), "LIFEOS/TOOLS/Inference.ts"));
+const { getDAName, getPrincipalName } = await import(join(getClaudeDir(), "hooks/lib/identity.ts"));
 
 const daName = getDAName();
 const principalName = getPrincipalName();

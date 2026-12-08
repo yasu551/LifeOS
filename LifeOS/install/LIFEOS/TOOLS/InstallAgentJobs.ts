@@ -77,7 +77,7 @@ function render(job: Job): string {
     .replaceAll("{{TITLE}}", xml(job.title))
     .replaceAll("{{BUN}}", xml(bun))
     .replaceAll("{{BUN_DIR}}", xml(dirname(bun)))
-    .replaceAll("{{HOME}}", xml(HOME))
+    .replaceAll("{{CLAUDE_DIR}}", () => xml(getClaudeDir())).replaceAll("{{HOME}}", xml(HOME))
     .replaceAll("{{LIFEOS_ROOT}}", xml(LIFEOS_ROOT))
     .replaceAll("{{LOG}}", xml(join(STATE_DIR, `${job.id}.launchd.log`)))
     .replaceAll("{{SCHEDULE}}", scheduleXml(job.schedule));

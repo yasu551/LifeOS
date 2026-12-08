@@ -14,7 +14,7 @@
 
 import { Glob } from "bun";
 import { join } from "node:path";
-import { lifeosPath } from "../TOOLS/Paths";
+import { lifeosPath, getClaudeDir } from "../TOOLS/Paths";
 import { skipReason, unwrapPasted } from "./FrontDoor";
 
 export type RealPrompt = { id: string; ts: string; session: string; prompt: string; context: string; dictated?: true };
@@ -44,7 +44,7 @@ export function typedText(r: Record<string, unknown>): string | null { return ty
 function mulberry32(seed: number) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 /** Every eligible typed prompt across the transcripts, with its previous-reply context, deduplicated. */
-export async function collectAll(root: string = join(process.env.HOME ?? "", ".claude", "projects")): Promise<Omit<RealPrompt, "id">[]> {
+export async function collectAll(root: string = join(getClaudeDir(), "projects")): Promise<Omit<RealPrompt, "id">[]> {
   const seen = new Set<string>(); const all: Omit<RealPrompt, "id">[] = [];
   for await (const p of new Glob("*/*.jsonl").scan(root)) {
     const text = await Bun.file(join(root, p)).text();

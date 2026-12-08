@@ -21,7 +21,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from "fs";
 import { join } from "path";
 import { homedir } from "node:os";
-import { lifeosPath } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
+import { lifeosPath, getClaudeDir } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
 import { installVerb } from "./lib/InstallVerb";
 
 declare const Bun: { spawn: (cmd: string[], opts?: any) => any };
@@ -77,7 +77,7 @@ async function install(): Promise<void> {
   console.log(`[InstallBunkerMonitor] detected bun at ${bunPath}, bunker at ${BUNKER_DIR}`);
   const template = readFileSync(TEMPLATE_PATH, "utf-8");
   const materialized = template
-    .replace(/\{\{HOME\}\}/g, HOME)
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME)
     .replace(/\{\{BUN\}\}/g, bunPath)
     .replace(/\{\{BUN_DIR\}\}/g, bunDir)
     .replace(/\{\{BUNKER\}\}/g, BUNKER_DIR);

@@ -12,13 +12,13 @@
  *   GET /api/vera → { generated, stale, age_minutes, axes, people }
  */
 import { existsSync, readFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const MODULE_NAME = "vera";
 const SNAPSHOT = process.env.VERA_DATA_DIR
   ? join(process.env.VERA_DATA_DIR, "pulse-snapshot.json")
-  : join(homedir(), ".claude/LIFEOS/USER/VERA/pulse-snapshot.json");
+  : join(getClaudeDir(), "LIFEOS/USER/VERA/pulse-snapshot.json");
 
 /** Ledger changes are event-driven, not scheduled — stale after 7 days. */
 const STALE_MS = 7 * 24 * 3600_000;

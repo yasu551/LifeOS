@@ -32,6 +32,7 @@ import { record as recordInterruption } from "../../TOOLS/Interruptions"
 import { PAIRED_TAGS, hasVoiceTags, stripVoiceTags } from "../../TOOLS/VoiceTags"
 import { fishSpeak } from "../../TOOLS/FishTTS"
 import { masterVoice } from "../../TOOLS/VoiceMaster"
+import { getClaudeDir } from "../../TOOLS/Paths.ts"
 
 // $HOME first, like hooks/lib/identity.ts and Doctor.ts: Bun's os.homedir()
 // reads the passwd entry and ignores $HOME, which made the module untestable
@@ -131,7 +132,7 @@ const EMOJI_TO_EMOTION: Record<string, string> = {
 // can't un-mute; live-read per call so toggles apply instantly. Toggled by
 // the menu row and the Hammerspoon Ctrl+Cmd+M hotkey via /voice/mute.
 
-const MUTE_STATE_PATH = join(HOME, ".claude", "LIFEOS", "MEMORY", "STATE", "voice-mute.json")
+const MUTE_STATE_PATH = join(getClaudeDir(), "LIFEOS", "MEMORY", "STATE", "voice-mute.json")
 
 function isMuted(): boolean {
   try {
@@ -180,7 +181,7 @@ const pronunciations = (): Record<string, string> => principalPronunciations(pro
 // ── Voice Config from settings.json ──
 
 function loadVoiceConfigFromSettings(): LoadedVoiceConfig {
-  const settingsPath = join(HOME, ".claude", "settings.json")
+  const settingsPath = join(getClaudeDir(), "settings.json")
 
   try {
     if (!existsSync(settingsPath)) {
@@ -1017,7 +1018,7 @@ export async function handleVoiceRequest(req: Request): Promise<Response | null>
       }
       if (!voiceId) {
         try {
-          const settingsFile = join(HOME, ".claude", "settings.json")
+          const settingsFile = join(getClaudeDir(), "settings.json")
           const settings = JSON.parse(readFileSync(settingsFile, "utf-8"))
           const main = settings?.daidentity?.voices?.main
           const vid = (main?.voiceId || main?.VOICE_ID || main?.voice_id) as string | undefined

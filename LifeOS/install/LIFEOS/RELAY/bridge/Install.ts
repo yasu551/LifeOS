@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { homedir } from "node:os";
 import { installVerb } from "../../TOOLS/lib/InstallVerb";
 import { build, EXECUTABLE as HOST_EXECUTABLE } from "../host/BuildHost";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME ?? homedir();
 // fileURLToPath, not URL.pathname: a pathname keeps %20 and breaks an install path with spaces (RC 8.635.0 Lane A).
@@ -40,11 +41,11 @@ async function install() {
   say(`relay host ${build().built ? "built" : "unchanged"}`);
   const plist = readFileSync(TEMPLATE, "utf8")
     .replace(/\{\{HOST\}\}/g, HOST_EXECUTABLE)
-    .replace(/\{\{HOME\}\}/g, HOME)
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME)
     .replace(/\{\{BUN\}\}/g, bun)
     .replace(/\{\{BUN_DIR\}\}/g, dirname(bun));
   mkdirSync(LAUNCH_AGENTS, { recursive: true });
-  mkdirSync(join(HOME, ".claude", "LIFEOS", "MEMORY", "STATE"), { recursive: true });
+  mkdirSync(join(getClaudeDir(), "LIFEOS", "MEMORY", "STATE"), { recursive: true });
   const u = await uid();
   if (existsSync(TARGET)) await run(["launchctl", "bootout", `gui/${u}`, TARGET]);
   writeFileSync(TARGET, plist);

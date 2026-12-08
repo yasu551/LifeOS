@@ -16,7 +16,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>{{BUN}}</string>
-    <string>{{HOME}}/.claude/LIFEOS/TOOLS/DerivedSync.ts</string>
+    <string>{{CLAUDE_DIR}}/LIFEOS/TOOLS/DerivedSync.ts</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
@@ -30,18 +30,20 @@
     <string>{{USER_DIR}}/DIGITAL_ASSISTANT</string>
     <string>{{USER_DIR}}/CONFIG</string>
     <string>{{USER_DIR}}/MEMORY/Network</string>
-    <string>{{HOME}}/.claude/.env</string>
+    <string>{{CLAUDE_DIR}}/.env</string>
   </array>
   <key>ThrottleInterval</key>
   <integer>30</integer>
   <key>StandardOutPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/OBSERVABILITY/derived-sync-launchd.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/OBSERVABILITY/derived-sync-launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/OBSERVABILITY/derived-sync-launchd.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/OBSERVABILITY/derived-sync-launchd.log</string>
   <key>WorkingDirectory</key>
-  <string>{{HOME}}/.claude</string>
+  <string>{{CLAUDE_DIR}}</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key>
+    <string>{{CLAUDE_DIR}}</string>
     <key>PATH</key>
     <string>{{BUN_DIR}}:{{HOME}}/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>HOME</key>

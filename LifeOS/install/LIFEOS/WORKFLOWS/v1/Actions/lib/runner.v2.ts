@@ -21,7 +21,7 @@ import type {
   LLMResponse,
 } from "./types.v2";
 import { compileSchema, normalizeActionSchema } from '../../Workflows/schema';
-import { homedir } from "node:os";
+import { getClaudeDir } from "../../../../TOOLS/Paths.ts";
 
 const ACTIONS_DIR = dirname(import.meta.dir);
 const USER_ACTIONS_DIR = join(ACTIONS_DIR, "..", "..", "..", "USER", "CUSTOMIZATIONS", "ARBOL", "ACTIONS");
@@ -31,7 +31,7 @@ const USER_ACTIONS_DIR = join(ACTIONS_DIR, "..", "..", "..", "USER", "CUSTOMIZAT
  */
 async function createLocalLLM(): Promise<ActionCapabilities["llm"]> {
   const inferenceModule = await import(
-    join((process.env.HOME ?? process.env.USERPROFILE ?? homedir()), ".claude/LIFEOS/TOOLS/Inference.ts")  // public issue #1919 item 2, @dissembler21-png
+    join(getClaudeDir(), "LIFEOS/TOOLS/Inference.ts")  // public issue #1919 item 2, @dissembler21-png
   );
   const { inference } = inferenceModule;
 

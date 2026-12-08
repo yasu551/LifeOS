@@ -27,11 +27,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { homedir, hostname } from "node:os";
 import type { AssetObs, CollectResult, Collector, EdgeObs } from "../Store";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = homedir();
-const REGISTRY_TOOL = join(HOME, ".claude/skills/_INCIDENT_RESPONSE/Tools/GenerateRegistry.ts");
-const DETECT_TOOL = join(HOME, ".claude/skills/_INCIDENT_RESPONSE/Tools/DetectCriticalKeys.ts");
-const CONFIG_REPO_DIR = join(HOME, ".claude");
+const REGISTRY_TOOL = join(getClaudeDir(), "skills/_INCIDENT_RESPONSE/Tools/GenerateRegistry.ts");
+const DETECT_TOOL = join(getClaudeDir(), "skills/_INCIDENT_RESPONSE/Tools/DetectCriticalKeys.ts");
+const CONFIG_REPO_DIR = getClaudeDir();
 
 interface RegistryKey {
   name: string;

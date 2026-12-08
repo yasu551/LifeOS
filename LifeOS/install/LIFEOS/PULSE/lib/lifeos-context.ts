@@ -15,9 +15,10 @@ import { loadLifeosConfig } from "../../TOOLS/LifeosConfig"
 import { read as readMemory, type ReadResult as MemoryReadResult } from "../../TOOLS/MemoryWriter"
 import { getRelevantContext } from "../../TOOLS/MemoryRetriever"
 import { homedir } from "node:os";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME ?? process.env.USERPROFILE ?? homedir()
-const LIFEOS_DIR = join(HOME, ".claude", "LIFEOS")
+const LIFEOS_DIR = join(getClaudeDir(), "LIFEOS")
 
 // Ceiling on the per-turn LifeOS memory injection — fits DA + PRINCIPAL
 // identity + TELOS + active sessions + the two _MEMORY.md hot-layer files

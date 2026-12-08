@@ -10,8 +10,8 @@ import { PRIVATE_SKILL_NAMES } from "../../TOOLS/CodeDataBoundary.ts";
  *   POST /api/prioritize/run → spawn the Prioritize tool
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
 import { join } from "node:path";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const MODULE_NAME = "prioritize";
 const state = { running: false };
@@ -61,8 +61,7 @@ function getDataDir(): string {
   if (process.env.LIFEOS_PRIORITIZE_DIR) {
     return process.env.LIFEOS_PRIORITIZE_DIR;
   }
-  const home = process.env.HOME || process.env.USERPROFILE || homedir();
-  return join(home, ".claude", "LIFEOS", "MEMORY", "STATE", "prioritize");
+  return join(getClaudeDir(), "LIFEOS", "MEMORY", "STATE", "prioritize");
 }
 
 function readJson<T>(path: string): T | null {
@@ -165,10 +164,7 @@ async function handleUndismiss(req: Request): Promise<Response> {
 }
 
 async function handleRun(): Promise<Response> {
-  const home = process.env.HOME || process.env.USERPROFILE || homedir();
-  const toolPath = join(
-    home,
-    ".claude",
+  const toolPath = join(getClaudeDir(),
     "skills",
     PRIVATE_SKILL_NAMES.prioritize,
     "Tools",

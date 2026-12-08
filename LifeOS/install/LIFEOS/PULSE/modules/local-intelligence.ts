@@ -21,19 +21,20 @@ import { homedir } from "node:os"
 import { randomUUID } from "node:crypto"
 import { existsSync } from "node:fs"
 import { PRIVATE_SKILL_NAMES } from "../../TOOLS/CodeDataBoundary.ts"
+import { getClaudeDir } from "../../TOOLS/Paths.ts"
 
 const HOME = process.env.HOME ?? homedir()
 const MODULE_NAME = "local-intelligence"
 
 // Primary path: user-scoped customizations directory (OPERATIONAL_PREFERENCES § Model selection).
 // Fallback path: legacy MEMORY/DATA path (used when customizations file absent).
-const CUSTOMIZATIONS_DIR = join(HOME, ".claude", "LIFEOS", "USER", "CUSTOMIZATIONS", "SKILLS", PRIVATE_SKILL_NAMES.localintelligence)
-const LEGACY_DATA_DIR = join(HOME, ".claude", "LIFEOS", "MEMORY", "DATA", "LocalIntelligence")
+const CUSTOMIZATIONS_DIR = join(getClaudeDir(), "LIFEOS", "USER", "CUSTOMIZATIONS", "SKILLS", PRIVATE_SKILL_NAMES.localintelligence)
+const LEGACY_DATA_DIR = join(getClaudeDir(), "LIFEOS", "MEMORY", "DATA", "LocalIntelligence")
 const LATEST_PATH = join(CUSTOMIZATIONS_DIR, "latest.json")
 const LEGACY_LATEST_PATH = join(LEGACY_DATA_DIR, "latest.json")
 const DATA_DIR = CUSTOMIZATIONS_DIR  // alias for existing references in this file
 const RUNS_DIR = join(CUSTOMIZATIONS_DIR, "runs")
-const REFRESH_SCRIPT = join(HOME, ".claude", "skills", PRIVATE_SKILL_NAMES.localintelligence, "Tools", "Refresh.ts")
+const REFRESH_SCRIPT = join(getClaudeDir(), "skills", PRIVATE_SKILL_NAMES.localintelligence, "Tools", "Refresh.ts")
 
 async function readLatest(): Promise<string | null> {
   try { return await readFile(LATEST_PATH, "utf8") } catch {}

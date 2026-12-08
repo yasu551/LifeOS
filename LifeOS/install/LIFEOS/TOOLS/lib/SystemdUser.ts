@@ -52,6 +52,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "fs";
 import { join } from "path";
 import { homedir } from "node:os";
+import { getClaudeDir } from "../Paths.ts";
 
 declare const Bun: { spawn: (cmd: string[], opts?: any) => any };
 
@@ -432,7 +433,7 @@ export function logPathFromPlist(templatePath: string, fallback: string): string
     const xml = readFileSync(templatePath, "utf-8");
     const m = xml.match(/<key>StandardOutPath<\/key>\s*<string>([^<]+)<\/string>/);
     if (!m) return fallback;
-    return m[1].replace(/\{\{HOME\}\}/g, HOME);
+    return m[1].replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME);
   } catch {
     return fallback;
   }

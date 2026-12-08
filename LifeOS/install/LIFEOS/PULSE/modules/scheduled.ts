@@ -31,9 +31,10 @@ import { allServices, cadenceOf, findPlist, loadedLabels } from "../../TOOLS/Ser
 import { checkHermesHealth, type HermesHealth } from "../../HERMES/Health.ts";
 import { cloudCronJobsAt } from "../../WORKFLOWS/sources/cloud.ts";
 import { parseJsonc, describeCron } from "../../WORKFLOWS/sources/shared.ts";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = homedir();
-const CLOUD_WORKERS = join(HOME, ".claude/LIFEOS/USER/CUSTOMIZATIONS/WORKFLOWS/Workers");
+const CLOUD_WORKERS = join(getClaudeDir(), "LIFEOS/USER/CUSTOMIZATIONS/WORKFLOWS/Workers");
 const HERMES_HOME = process.env.HERMES_HOME || join(HOME, ".hermes");
 
 export type Executor = "local" | "workflows" | "hermes";

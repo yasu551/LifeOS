@@ -20,7 +20,7 @@
 
 import { existsSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { getLifeosDir } from "./Paths";   // the one resolver for install roots (public issue #1665, @rogdex24)
+import { getClaudeDir, getLifeosDir } from "./Paths";   // the one resolver for install roots (public issue #1665, @rogdex24)
 import { homedir } from "node:os";
 import { invariant } from "./Invariant";
 
@@ -108,7 +108,8 @@ export interface LifeosConfig {
 // ─────────── Resolution ───────────
 
 const DEFAULT_HOME = process.env.HOME || homedir();
-const DEFAULT_CONFIG_PATH = resolve(DEFAULT_HOME, ".claude/LIFEOS/USER/CONFIG/LIFEOS_CONFIG.toml");
+const DEFAULT_USER_DIR = join(getClaudeDir(), "LIFEOS", "USER");
+const DEFAULT_CONFIG_PATH = join(DEFAULT_USER_DIR, "CONFIG", "LIFEOS_CONFIG.toml");
 
 let cache: { config: LifeosConfig; mtime: number; path: string } | null = null;
 
@@ -156,7 +157,7 @@ export function lifeosUserDir(): string {
   try {
     return loadLifeosConfig().paths.userDir;
   } catch {
-    return resolve(DEFAULT_HOME, ".claude/LIFEOS/USER");
+    return DEFAULT_USER_DIR;
   }
 }
 
@@ -242,7 +243,7 @@ function validateAndNormalize(raw: unknown, path: string): LifeosConfig {
       userDir: expandHome(
         process.env.CLAUDE_CONFIG_DIR || process.env.LIFEOS_SKILLS_DIR
           ? join(getLifeosDir(), "USER")
-          : root.paths?.userDir ?? root.paths?.user_dir ?? resolve(DEFAULT_HOME, ".claude/LIFEOS/USER"),
+          : root.paths?.userDir ?? root.paths?.user_dir ?? DEFAULT_USER_DIR,
       ),
       projectsDir: expandHome(
         root.paths?.projectsDir ?? root.paths?.projects_dir ?? resolve(DEFAULT_HOME, "Projects"),

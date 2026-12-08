@@ -33,10 +33,10 @@ const TUNNEL_SENTINEL_HOSTS: ReadonlySet<string> = new Set([
 // ── Load .env before anything else ──
 
 const HOME = process.env.HOME ?? process.env.USERPROFILE ?? homedir()
-const LIFEOS_DIR = join(HOME, ".claude", "LIFEOS")
+const LIFEOS_DIR = join(getClaudeDir(), "LIFEOS")
 const PULSE_DIR = join(LIFEOS_DIR, "PULSE")
 
-const envPath = join(HOME, ".claude", ".env")
+const envPath = join(getClaudeDir(), ".env")
 try {
   const envContent = readFileSync(envPath, "utf-8")
   // public issue #2100, @bowlax: use unified parseEnv to handle CRLF and export prefix
@@ -79,6 +79,7 @@ import {
 import { startHooks, handleHooksRequestAsync, hooksHealth } from "./modules/hooks"
 import { homedir } from "node:os";
 import { heapStats } from "bun:jsc"
+import { getClaudeDir } from "../TOOLS/Paths.ts"
 
 // Conditional imports — modules may not exist yet during incremental migration
 let voiceModule: any = null

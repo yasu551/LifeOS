@@ -12,7 +12,7 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
-import { lifeosPath } from "./Paths";
+import { lifeosPath, getClaudeDir } from "./Paths";
 import { installVerb } from "./lib/InstallVerb";
 
 const HOME = process.env.HOME ?? homedir();
@@ -33,7 +33,7 @@ function install() {
   const bun = sh(["which", "bun"]).out.trim();
   if (!bun) { console.error("[InstallVelocitySync] bun not found in PATH"); process.exit(1); }
   const materialized = readFileSync(TEMPLATE_PATH, "utf-8")
-    .replace(/\{\{HOME\}\}/g, HOME).replace(/\{\{BUN\}\}/g, bun).replace(/\{\{BUN_DIR\}\}/g, bun.replace(/\/bun$/, ""));
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME).replace(/\{\{BUN\}\}/g, bun).replace(/\{\{BUN_DIR\}\}/g, bun.replace(/\/bun$/, ""));
   mkdirSync(LAUNCH_AGENTS_DIR, { recursive: true });
   const u = uid();
   if (existsSync(TARGET_PLIST)) sh(["launchctl", "bootout", `gui/${u}`, TARGET_PLIST]);

@@ -37,7 +37,7 @@ import { rolloutRoots as codexRolloutRoots } from "../TOOLS/CodexUsage";
 import { CROSS_VENDOR, CURRENT, WORK_LADDER, cmpClaudeVersion, parseClaudeId } from "../TOOLS/models";
 import { readAll, type TurnRecord } from "../TOOLS/TurnOutcomes";
 import { ERRATA_DIR, ErrataStore } from "../ERRATA/Store";
-import { lifeosPath } from "../TOOLS/Paths";
+import { lifeosPath, getClaudeDir } from "../TOOLS/Paths";
 
 // Terra and Luna stay so transcripts from before 2026-10-07 still count as codex dispatches.
 export const CODEX_TYPES = new Set(["Astra", "Sol", "Terra", "Luna", "Pentest", "CodexResearcher", "Gemini", "Grok", "GeminiResearcher"]);
@@ -569,11 +569,10 @@ export function formatAudit(a: Audit, withRows = false): string {
 }
 
 export function defaultOptions(argv: string[]): AuditOptions {
-  const home = process.env.HOME ?? "";
   const num = (flag: string): number | undefined => { const i = argv.indexOf(flag); return i >= 0 ? Number(argv[i + 1]) : undefined; };
   const days = num("--days");
   return {
-    projectsDir: process.env.ROUTE_AUDIT_PROJECTS ?? join(home, ".claude", "projects"),
+    projectsDir: process.env.ROUTE_AUDIT_PROJECTS ?? join(getClaudeDir(), "projects"),
     codexDir: process.env.ROUTE_AUDIT_CODEX || undefined,
     sessions: num("--sessions") ?? (days ? undefined : 128),
     sinceMs: days ? Date.now() - days * 86_400_000 : undefined,

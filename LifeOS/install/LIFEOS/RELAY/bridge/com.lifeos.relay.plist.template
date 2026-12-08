@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   com.lifeos.relay.plist.template — Source template. Install via:
-    bun {{HOME}}/.claude/LIFEOS/RELAY/bridge/Install.ts
+    bun {{CLAUDE_DIR}}/LIFEOS/RELAY/bridge/Install.ts
 
   Per-instance service. Relay: holds the spectrum-ts iMessage stream and answers
   the principal's texts with the real DA, behind hooks/TextingGuard.hook.ts.
@@ -19,7 +19,7 @@
     <string>{{HOST}}</string>
     <string>--</string>
     <string>{{BUN}}</string>
-    <string>{{HOME}}/.claude/LIFEOS/RELAY/bridge/index.ts</string>
+    <string>{{CLAUDE_DIR}}/LIFEOS/RELAY/bridge/index.ts</string>
   </array>
 
   <key>RunAtLoad</key>
@@ -32,16 +32,18 @@
   <integer>30</integer>
 
   <key>StandardOutPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/STATE/com.lifeos.relay.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/STATE/com.lifeos.relay.log</string>
 
   <key>StandardErrorPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/STATE/com.lifeos.relay.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/STATE/com.lifeos.relay.log</string>
 
   <key>WorkingDirectory</key>
-  <string>{{HOME}}/.claude/LIFEOS/RELAY/bridge</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/RELAY/bridge</string>
 
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key>
+    <string>{{CLAUDE_DIR}}</string>
     <key>PATH</key>
     <string>{{HOME}}/bin:{{HOME}}/.local/bin:{{BUN_DIR}}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>HOME</key>

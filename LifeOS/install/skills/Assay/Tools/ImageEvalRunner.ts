@@ -26,7 +26,7 @@
 
 import { existsSync, readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { assayUserDir } from '../../../LIFEOS/TOOLS/Paths.ts';
+import { assayUserDir, getClaudeDir } from '../../../LIFEOS/TOOLS/Paths.ts';
 import { homedir } from 'node:os';
 import { parse as parseYaml } from 'yaml';
 import { parseArgs } from 'node:util';
@@ -43,7 +43,7 @@ import { CROSS_VENDOR } from '../../../LIFEOS/TOOLS/models.ts';
 import { validateSuite } from './SuiteManager.ts';
 import { captureEvidence } from './EvalState.ts';
 
-const CLAUDE_ROOT = join(homedir(), '.claude');
+const CLAUDE_ROOT = getClaudeDir();
 const RESULTS_DIR = join(CLAUDE_ROOT, 'LIFEOS', 'MEMORY', 'STATE', 'Evals-Results');
 const USER_SUITES = join(assayUserDir(join(CLAUDE_ROOT, 'LIFEOS')), 'Suites');
 const SKILL_SUITES = join(import.meta.dir, '..', 'Suites');

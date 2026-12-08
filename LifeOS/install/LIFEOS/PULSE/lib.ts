@@ -12,6 +12,7 @@ import { rename } from "fs/promises"
 import { modelForEffort } from "../TOOLS/models.ts"
 import { PULSE_BASE } from "./endpoint"
 import { homedir } from "node:os";
+import { getClaudeDir } from "../TOOLS/Paths.ts";
 
 export { PULSE_BASE }
 
@@ -75,9 +76,7 @@ export interface DaemonConfig {
 // written here is automatically stripped from shadow releases. That's the
 // structural privacy lever — no separate scrub policy needed.
 
-export const USER_CRON_PATH = join(
-  homedir(),
-  ".claude", "LIFEOS", "USER", "CONFIG", "PULSE.user.toml",
+export const USER_CRON_PATH = join(getClaudeDir(), "LIFEOS", "USER", "CONFIG", "PULSE.user.toml",
 )
 
 export interface JobState {
@@ -615,7 +614,7 @@ export async function spawnScript(command: string, timeoutMs = 60_000): Promise<
   const proc = Bun.spawn([BASH_PATH, "-c", command], {
     stdout: "pipe",
     stderr: "pipe",
-    cwd: join(homedir(), ".claude", "LIFEOS", "PULSE"),
+    cwd: join(getClaudeDir(), "LIFEOS", "PULSE"),
     env: { ...process.env },
   })
 

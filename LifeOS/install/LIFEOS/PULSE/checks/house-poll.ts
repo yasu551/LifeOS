@@ -24,10 +24,11 @@ import { mkdirSync, writeFileSync, readFileSync, renameSync } from "node:fs";
 import { homedir } from "node:os";
 import { readHouseDevices } from "../lib/house-devices";
 import { invariant } from "../../TOOLS/Invariant";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME ?? homedir();
-const SKILL = join(HOME, `.claude/skills/${PRIVATE_SKILL_NAMES.home}`);
-const CACHE_DIR = join(HOME, ".claude/LIFEOS/MEMORY/_HOUSE");
+const SKILL = join(getClaudeDir(), `skills/${PRIVATE_SKILL_NAMES.home}`);
+const CACHE_DIR = join(getClaudeDir(), "LIFEOS/MEMORY/_HOUSE");
 const LATEST = join(CACHE_DIR, "latest.json");
 
 /** Run a device CLI and parse its JSON stdout; returns null on any failure. */

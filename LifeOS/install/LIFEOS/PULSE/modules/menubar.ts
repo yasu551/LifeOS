@@ -15,15 +15,15 @@
  * Read-only. No capture, no mutation. Register in pulse.ts like the conduit module.
  */
 import { existsSync, readFileSync, statSync } from "node:fs"
-import { homedir } from "node:os"
 import { join } from "node:path"
 import { hermesHealth, type HermesHealth } from "./scheduled.ts"
 import { workflowsConfigPath } from "../../TOOLS/WorkflowsConfig"
+import { getClaudeDir } from "../../TOOLS/Paths.ts"
 
 const MODULE_NAME = "menubar"
 const state = { running: false, startedAt: null as Date | null }
 
-const CLAUDE = join(homedir(), ".claude")
+const CLAUDE = getClaudeDir()
 const LIFEOS = join(CLAUDE, "LIFEOS")
 const OBS = join(LIFEOS, "MEMORY", "OBSERVABILITY")
 const STATE_DIR = join(LIFEOS, "PULSE", "state")

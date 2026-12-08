@@ -77,7 +77,7 @@ async function install(): Promise<void> {
   console.log(`[InstallCodexUpdate] detected bun at ${bunPath} (global bin ${bunGlobalBin})`);
   const template = readFileSync(TEMPLATE_PATH, "utf-8");
   const materialized = template
-    .replace(/\{\{HOME\}\}/g, HOME)
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME)
     .replace(/\{\{BUN\}\}/g, bunPath)
     .replace(/\{\{BUN_DIR\}\}/g, bunDir)
     .replace(/\{\{BUN_GLOBAL_BIN\}\}/g, bunGlobalBin);
