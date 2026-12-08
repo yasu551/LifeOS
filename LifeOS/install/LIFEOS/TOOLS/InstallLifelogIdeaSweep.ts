@@ -48,7 +48,7 @@ async function install(): Promise<void> {
   const bunPath = await detectBun(); const bunDir = bunPath.replace(/\/bun$/, "");
   console.log(`[InstallLifelogIdeaSweep] detected bun at ${bunPath}`);
   const materialized = readFileSync(TEMPLATE_PATH, "utf-8")
-    .replace(/\{\{HOME\}\}/g, HOME).replace(/\{\{BUN\}\}/g, bunPath).replace(/\{\{BUN_DIR\}\}/g, bunDir);
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME).replace(/\{\{BUN\}\}/g, bunPath).replace(/\{\{BUN_DIR\}\}/g, bunDir);
   if (!existsSync(LAUNCH_AGENTS_DIR)) mkdirSync(LAUNCH_AGENTS_DIR, { recursive: true });
   const u = await uid();
   if (existsSync(TARGET_PLIST)) await launchctl(["bootout", `gui/${u}`, TARGET_PLIST]);

@@ -16,6 +16,7 @@ import { DATA_ROOT } from "./paths.ts"
 import * as systemd from "../../TOOLS/lib/SystemdUser"
 import { installVerb } from "../../TOOLS/lib/InstallVerb"
 import { agentPath, writeAgent } from "../../TOOLS/lib/LaunchAgent"
+import { getClaudeDir } from "../../TOOLS/Paths.ts"
 
 const LABEL = "com.lifeos.conduit"
 const PLIST = agentPath(LABEL)
@@ -61,6 +62,7 @@ function plistBody(intervalSec: number): string {
   <key>StandardErrorPath</key><string>${escapeXml(join(LOG_DIR, "conduit.err.log"))}</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key><string>${escapeXml(getClaudeDir())}</string>
     <key>PATH</key><string>${escapeXml(launchdPath())}</string>
   </dict>
 </dict>

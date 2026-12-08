@@ -18,7 +18,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import { stripPrivateContent } from "../TOOLS/CaptureEnvelope";
 import { type ClaimRow, newClaimId, validateRow } from "./Schema";
 import {
@@ -27,9 +26,10 @@ import {
 } from "./Store";
 import { branchComposites, composite, explainLeaf, scoreTree, scoreable } from "./Scoring";
 import { writeProfile } from "./Profile";
+import { getClaudeDir } from "../TOOLS/Paths.ts";
 
 const KB_PEOPLE_DIR =
-  process.env.VERA_KB_PEOPLE_DIR ?? join(homedir(), ".claude/LIFEOS/MEMORY/KNOWLEDGE/People");
+  process.env.VERA_KB_PEOPLE_DIR ?? join(getClaudeDir(), "LIFEOS/MEMORY/KNOWLEDGE/People");
 
 function flag(args: string[], name: string): string | undefined {
   const i = args.indexOf(`--${name}`);

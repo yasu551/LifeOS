@@ -14,9 +14,10 @@ import { join } from "path"
 import { readJsonlCached, readJsonlSince } from "../lib/jsonl-window.ts"
 import { existsSync, readFileSync } from "fs"
 import { homedir } from "node:os";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME ?? process.env.USERPROFILE ?? homedir()
-const LIFEOS_DIR = join(HOME, ".claude", "LIFEOS")
+const LIFEOS_DIR = join(getClaudeDir(), "LIFEOS")
 const MEMORY_DIR = join(LIFEOS_DIR, "MEMORY")
 const SESSION_COSTS_PATH = join(MEMORY_DIR, "OBSERVABILITY", "session-costs.jsonl")
 const TOOL_FAILURES_PATH = join(MEMORY_DIR, "OBSERVABILITY", "tool-failures.jsonl")
@@ -278,8 +279,7 @@ export async function handlePerformanceRequest(req: Request): Promise<Response |
 async function handleAnthropicCostApi(): Promise<Response> {
   const { readFileSync, existsSync } = await import("fs")
   const { join } = await import("path")
-  const home = process.env.HOME ?? process.env.USERPROFILE ?? homedir()
-  const obsDir = join(home, ".claude", "LIFEOS", "MEMORY", "OBSERVABILITY")
+  const obsDir = join(getClaudeDir(), "LIFEOS", "MEMORY", "OBSERVABILITY")
   const ledgerPath = join(obsDir, "anthropic-cost.jsonl")
   const sitesPath = join(obsDir, "anthropic-call-sites.json")
 

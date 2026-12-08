@@ -28,10 +28,10 @@
 
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { atomicWriteText } from "./lib/atomic-write";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { refuseDevInstallWrites } from "./InstallEngine";
-import { expandEnvValue, expandLeadingHome } from "./lib/env-expand";
+import { expandEnvValue, expandLeadingHome, rebaseConfigRootRules } from "./lib/env-expand";
 import { EXEC_ALLOW_ENTRY } from "./lib/exec-allow";
 
 export { expandLeadingHome };
@@ -46,7 +46,7 @@ function parseArgs(): Args {
   };
   const home = process.env.HOME || homedir(); // public issue #1729, @umair-a11y
   return {
-    configRoot: get("--config-root") || process.env.CLAUDE_CONFIG_DIR || join(home, ".claude"),
+    configRoot: resolve(get("--config-root") || process.env.CLAUDE_CONFIG_DIR || join(home, ".claude")),
     skillRoot: get("--skill-root") || join(import.meta.dir, ".."),
     apply: a.includes("--apply"),
     allowDev: a.includes("--allow-dev"),
@@ -79,6 +79,7 @@ if (!existsSync(templatePath)) {
 
 const template = JSON.parse(readFileSync(templatePath, "utf8")) as Record<string, unknown>;
 const expandedCount = expandEnvBlock(template, home, args.configRoot);
+rebaseConfigRootRules(template, home, args.configRoot);
 
 const report: Record<string, unknown> = { ok: true, apply: args.apply, target: targetPath, envValuesExpanded: expandedCount };
 

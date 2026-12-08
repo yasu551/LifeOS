@@ -76,6 +76,7 @@ function plist(): string {
   <key>WorkingDirectory</key><string>${x(HERE)}</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key><string>${x(getClaudeDir())}</string>
     <key>HOME</key><string>${x(HOME)}</string>
     <key>PATH</key><string>${x(HOME)}/.local/bin:${x(HOME)}/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
     <key>HERDR_BIN_PATH</key><string>${x(HERDR)}</string>

@@ -26,7 +26,7 @@
 import { existsSync, readFileSync, writeFileSync, mkdirSync, unlinkSync } from "fs";
 import { join } from "path";
 import { homedir } from "node:os";
-import { lifeosPath } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
+import { lifeosPath, getClaudeDir } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
 import { installVerb } from "./lib/InstallVerb";
 
 declare const Bun: { spawn: (cmd: string[], opts?: any) => any };
@@ -74,7 +74,7 @@ async function run(cmd: string[]): Promise<{ ok: boolean; out: string; err: stri
 
 function materialize(templatePath: string, bunPath: string, bunDir: string): string {
   return readFileSync(templatePath, "utf-8")
-    .replace(/\{\{HOME\}\}/g, HOME)
+    .replace(/\{\{CLAUDE_DIR\}\}/g, () => getClaudeDir()).replace(/\{\{HOME\}\}/g, HOME)
     .replace(/\{\{BUN\}\}/g, bunPath)
     .replace(/\{\{BUN_DIR\}\}/g, bunDir);
 }

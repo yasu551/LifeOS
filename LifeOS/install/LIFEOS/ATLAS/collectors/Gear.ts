@@ -4,10 +4,10 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import type { AssetObs, CollectResult, Collector } from "../Store";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
-const GEAR_PATH = join(homedir(), ".claude/LIFEOS/USER/GEAR.md");
+const GEAR_PATH = join(getClaudeDir(), "LIFEOS/USER/GEAR.md");
 
 export const gear: Collector = {
   name: "gear",

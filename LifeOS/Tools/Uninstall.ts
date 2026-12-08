@@ -68,7 +68,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { homedir } from "node:os";
 import { detectDevTree, findDevWriteViolation, hookKey, rewriteHookRoots } from "./InstallEngine";
 import { atomicWriteText } from "./lib/atomic-write";
-import { expandEnvValue, expandLeadingHome } from "./lib/env-expand";
+import { expandEnvValue, expandLeadingHome, rebaseConfigRootRules } from "./lib/env-expand";
 
 type HookEntry = { type?: string; command?: string; url?: string; [k: string]: unknown };
 type HookGroup = { matcher?: string; hooks?: HookEntry[] };
@@ -145,6 +145,7 @@ function expandTemplate(tpl: Record<string, unknown>, home: string, configRoot: 
   if (env && typeof env === "object") {
     for (const [k, v] of Object.entries(env as Record<string, unknown>)) if (typeof v === "string") (env as Record<string, unknown>)[k] = expandEnvValue(v, home, configRoot);
   }
+  rebaseConfigRootRules(out, home, configRoot);
   return out;
 }
 

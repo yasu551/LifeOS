@@ -34,11 +34,13 @@
   <key>ProgramArguments</key>
   <array>
     <string>{{BUN}}</string>
-    <string>{{HOME}}/.claude/LIFEOS/PEOPLE/People.ts</string>
+    <string>{{CLAUDE_DIR}}/LIFEOS/PEOPLE/People.ts</string>
     <string>tick</string>
   </array>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key>
+    <string>{{CLAUDE_DIR}}</string>
     <key>HOME</key>
     <string>{{HOME}}</string>
     <key>PATH</key>
@@ -53,10 +55,10 @@
   <key>ThrottleInterval</key>
   <integer>60</integer>
   <key>WorkingDirectory</key>
-  <string>{{HOME}}/.claude</string>
+  <string>{{CLAUDE_DIR}}</string>
   <key>StandardOutPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/OBSERVABILITY/people-launchd.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/OBSERVABILITY/people-launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/OBSERVABILITY/people-launchd.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/OBSERVABILITY/people-launchd.log</string>
 </dict>
 </plist>

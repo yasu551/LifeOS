@@ -6,14 +6,14 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import type { AssetObs, CollectResult, Collector, EdgeObs } from "../Store";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const API = "https://api.cloudflare.com/client/v4";
 
 /** Token, or null when there is no .env / no token in it (absent source). */
 export function token(): string | null {
-  const envPath = join(homedir(), ".claude/.env");
+  const envPath = join(getClaudeDir(), ".env");
   if (!existsSync(envPath)) return null;
   const env = readFileSync(envPath, "utf8");
   const m = env.match(/^CLOUDFLARE_API_TOKEN=["']?([^"'\n]+)/m);

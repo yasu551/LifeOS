@@ -30,6 +30,8 @@
   <string>{{CLAUDE_DIR}}</string>
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key>
+    <string>{{CLAUDE_DIR}}</string>
     <key>HOME</key>
     <string>{{HOME}}</string>
     <key>LIFEOS_ROOT</key>

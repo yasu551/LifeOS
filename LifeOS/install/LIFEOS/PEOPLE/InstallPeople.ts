@@ -18,13 +18,14 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { installVerb } from "../TOOLS/lib/InstallVerb";
+import { getClaudeDir } from "../TOOLS/Paths.ts";
 
 const HOME = process.env.HOME || "";
 const LABEL = "com.lifeos.people";
 const INTERVAL_SECONDS = 3600;
-const TEMPLATE = join(HOME, ".claude/LIFEOS/PEOPLE", `${LABEL}.plist.template`);
+const TEMPLATE = join(getClaudeDir(), "LIFEOS/PEOPLE", `${LABEL}.plist.template`);
 const TARGET = join(HOME, "Library/LaunchAgents", `${LABEL}.plist`);
-const LOG_DIR = join(HOME, ".claude/LIFEOS/MEMORY/OBSERVABILITY");
+const LOG_DIR = join(getClaudeDir(), "LIFEOS/MEMORY/OBSERVABILITY");
 
 async function run(cmd: string[]): Promise<{ ok: boolean; out: string; err: string }> {
   const proc = Bun.spawn(cmd, { stdout: "pipe", stderr: "pipe" });
@@ -64,7 +65,7 @@ async function main() {
   }
   const bun = (await run(["sh", "-lc", "command -v bun"])).out.trim() || "/opt/homebrew/bin/bun";
   const plist = readFileSync(TEMPLATE, "utf8")
-    .split("{{HOME}}").join(HOME)
+    .split("{{CLAUDE_DIR}}").join(getClaudeDir()).split("{{HOME}}").join(HOME)
     .split("{{BUN}}").join(bun)
     .split("{{PATH}}").join(process.env.PATH ?? "/usr/bin:/bin:/opt/homebrew/bin");
   mkdirSync(join(HOME, "Library/LaunchAgents"), { recursive: true });

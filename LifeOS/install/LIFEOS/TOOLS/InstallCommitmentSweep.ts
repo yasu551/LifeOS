@@ -64,7 +64,7 @@ function install(): void {
   const materialized = raw
     .replaceAll("{{BUN}}", bunBin)
     .replaceAll("{{BUN_DIR}}", dirname(bunBin))
-    .replaceAll("{{HOME}}", HOME);
+    .replaceAll("{{CLAUDE_DIR}}", () => getClaudeDir()).replaceAll("{{HOME}}", HOME);
   writeFileSync(TARGET, materialized, { mode: 0o644 });
   console.log(`[InstallCommitmentSweep] wrote ${TARGET}`);
 

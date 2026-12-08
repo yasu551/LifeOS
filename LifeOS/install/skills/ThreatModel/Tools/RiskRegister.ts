@@ -13,11 +13,11 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync, realpathSync } from "node:fs";
 import { join, resolve, sep } from "node:path";
-import { homedir } from "node:os";
 // The TELOS life-risk register (LIFEOS/TOOLS ships with the runtime; this is the
 // upward link from an estate row to the constitution's `## Risks (RN)` section).
 import { readTelosRisks } from "../../../LIFEOS/TOOLS/TelosRisks";
 import { loadRegistry, openByRisk } from "../../../LIFEOS/TOOLS/Achilles";
+import { getClaudeDir } from "../../../LIFEOS/TOOLS/Paths.ts";
 
 type Status = "open" | "mitigating" | "accepted" | "closed";
 const STATUSES: Status[] = ["open", "mitigating", "accepted", "closed"];
@@ -111,7 +111,7 @@ export function scoreRisk(likelihood: number, impact: number): { score: number; 
 
 export function resolveDataDir(): string {
   const dir = resolve(
-    process.env.THREATMODEL_DATA_DIR ?? join(homedir(), ".claude", "LIFEOS", "USER", "SECURITY", "THREATMODEL"),
+    process.env.THREATMODEL_DATA_DIR ?? join(getClaudeDir(), "LIFEOS", "USER", "SECURITY", "THREATMODEL"),
   );
   // Structural code/data separation: never allow the register inside a skill tree.
   const probe = existsSync(dir) ? realpathSync(dir) : dir;

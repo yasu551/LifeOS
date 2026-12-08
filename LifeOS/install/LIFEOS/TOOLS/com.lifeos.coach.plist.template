@@ -28,7 +28,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>{{BUN}}</string>
-    <string>{{HOME}}/.claude/LIFEOS/TOOLS/CoachReview.ts</string>
+    <string>{{CLAUDE_DIR}}/LIFEOS/TOOLS/CoachReview.ts</string>
     <string>run</string>
     <string>--headless</string>
   </array>
@@ -45,16 +45,18 @@
   <integer>60</integer>
 
   <key>StandardOutPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/STATE/com.lifeos.coach.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/STATE/com.lifeos.coach.log</string>
 
   <key>StandardErrorPath</key>
-  <string>{{HOME}}/.claude/LIFEOS/MEMORY/STATE/com.lifeos.coach.log</string>
+  <string>{{CLAUDE_DIR}}/LIFEOS/MEMORY/STATE/com.lifeos.coach.log</string>
 
   <key>WorkingDirectory</key>
-  <string>{{HOME}}/.claude</string>
+  <string>{{CLAUDE_DIR}}</string>
 
   <key>EnvironmentVariables</key>
   <dict>
+    <key>CLAUDE_CONFIG_DIR</key>
+    <string>{{CLAUDE_DIR}}</string>
     <key>PATH</key>
     <string>{{BUN_DIR}}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
     <key>HOME</key>

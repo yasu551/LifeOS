@@ -13,12 +13,13 @@ import { workflowStats } from "./sources/stats.ts";
 import { invariant } from "../TOOLS/Invariant.ts";
 import { definitionsDir, ledgerPath } from "./engine/paths.ts";
 import type { Inventory, WorkflowRecord, Finding, FindingKind, Runtime, Executor, WorkflowSnapshot } from "./types.ts";
+import { getClaudeDir } from "../TOOLS/Paths.ts";
 
 // ISC-100: the canonical health derivation. It lives in health.ts (pure, browser-safe) and is exported from here.
 export { DEF_HEALTH_META, RECENT_MS, deriveHealth, type DefHealth, type HealthInput } from "./health.ts";
 
 const home = homedir();
-const root = join(home, ".claude");
+const root = getClaudeDir();
 export interface Sources {
   home: string; platform: NodeJS.Platform; launchAgents: string; launchctlList: string; registry: Svc[]; servicesConfig: string; agentJobs: string; agentRuns: string;
   /** `cloudFleet`: the Cloudflare Worker fleet root, holding `Workers/<dir>` and top-level Worker dirs. */

@@ -7,7 +7,7 @@ import { join } from "path"
 import { readFileSync } from "fs"
 
 // Load .env
-const envPath = join(homedir(), ".claude", ".env")
+const envPath = join(getClaudeDir(), ".env")
 try {
   const envContent = readFileSync(envPath, "utf-8")
   for (const line of envContent.split("\n")) {
@@ -24,7 +24,7 @@ try {
 } catch {}
 
 import { loadConfig, spawnClaude, spawnScript, dispatch, isSentinel, log } from "./lib"
-import { homedir } from "node:os";
+import { getClaudeDir } from "../TOOLS/Paths.ts";
 
 const jobName = process.argv[2]
 if (!jobName) {
@@ -32,7 +32,7 @@ if (!jobName) {
   process.exit(1)
 }
 
-const PULSE_DIR = join(homedir(), ".claude", "LIFEOS", "PULSE")
+const PULSE_DIR = join(getClaudeDir(), "LIFEOS", "PULSE")
 const config = await loadConfig(PULSE_DIR)
 const job = config.jobs.find((j) => j.name === jobName)
 if (!job) {

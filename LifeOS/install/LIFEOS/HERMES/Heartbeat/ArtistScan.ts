@@ -22,8 +22,9 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from "fs";
 import { join } from "path";
 import { homedir } from "os";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
-const LIFEOS_ROOT = process.env.LIFEOS_ROOT || join(homedir(), ".claude");
+const LIFEOS_ROOT = process.env.LIFEOS_ROOT || getClaudeDir();
 const HERMES_HOME = process.env.HERMES_HOME || join(homedir(), ".hermes");
 // HEARTBEAT_STATE_DIR: set by the native AgentJob runner (LifeOS scheduling, no Hermes);
 // absent → the Hermes-cron layout it was born in.

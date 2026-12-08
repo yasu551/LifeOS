@@ -49,7 +49,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { mergeSettings, deepEqual, parseJsonFileOrThrow, MERGE_SNAPSHOT_PATH } from "./MergeSettings";
+import { mergeSettings, deepEqual, parseJsonFileOrThrow, unrebaseConfigRootRules, MERGE_SNAPSHOT_PATH } from "./MergeSettings";
 import { atomicWriteText } from "../PULSE/lib/atomic-write";
 import { getClaudeDir } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
 
@@ -246,6 +246,11 @@ async function run(dryRun: boolean): Promise<number> {
     return 0;
   }
   const snapshot = await parseJsonFileOrThrow(MERGE_SNAPSHOT_PATH);
+  // MergeSettings writes the rules naming ~/.claude in this root's form; compare in the sources' form so none reach the overlay.
+  const root = path.resolve(CLAUDE_DIR);
+  const sourceDeny = ((mergeSettings(system, user).permissions as Record<string, unknown> | undefined)?.deny as unknown[] | undefined) ?? [];
+  unrebaseConfigRootRules(actual, os.homedir(), root, sourceDeny);
+  unrebaseConfigRootRules(snapshot, os.homedir(), root, sourceDeny);
 
   const drift = collectDrift(snapshot, actual);
 

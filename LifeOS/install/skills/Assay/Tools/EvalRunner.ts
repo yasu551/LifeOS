@@ -24,7 +24,7 @@
 import { readFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
 import { createHash, randomUUID } from 'node:crypto';
 import { isAbsolute, join, resolve } from 'node:path';
-import { assayUserDir } from '../../../LIFEOS/TOOLS/Paths.ts';
+import { assayUserDir, getClaudeDir } from '../../../LIFEOS/TOOLS/Paths.ts';
 import { homedir } from 'node:os';
 import { parse as parseYaml } from 'yaml';
 import { parseArgs } from 'node:util';
@@ -45,7 +45,7 @@ import { ASSAY_RECEIPT_SCHEMA, deriveVerdict, sha256File, writeReceipt, type Ass
 import { assertEvaluatorVendor } from '../../../LIFEOS/TOOLS/lib/EvaluatorEgress.ts';
 import { intentIdealState, intentNames, loadIntent } from './IntentRubric.ts';
 
-const CLAUDE_ROOT = join(homedir(), '.claude');
+const CLAUDE_ROOT = getClaudeDir();
 const RESULTS_DIR = join(CLAUDE_ROOT, 'LIFEOS', 'MEMORY', 'STATE', 'Evals-Results');
 export const USER_SUITES = join(assayUserDir(join(CLAUDE_ROOT, 'LIFEOS')), 'Suites');
 export const SKILL_SUITES = join(import.meta.dir, '..', 'Suites');

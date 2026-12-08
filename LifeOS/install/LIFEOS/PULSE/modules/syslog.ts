@@ -17,6 +17,7 @@ import { appendFileSync, mkdirSync, existsSync, statSync, readFileSync } from "f
 import { dirname, join } from "path"
 import { homedir } from "node:os";
 import { isInstructionShaped } from "../../TOOLS/InjectionShapes"
+import { getClaudeDir } from "../../TOOLS/Paths.ts"
 
 const HOME = process.env.HOME ?? process.env.USERPROFILE ?? homedir()
 const MODULE_NAME = "syslog"
@@ -115,9 +116,7 @@ export const rateLimited = (addr: string, now: number): boolean => {
   return e.count > MAX_MSGS_PER_SENDER_PER_SEC
 }
 
-const LOG_PATH = join(
-  HOME,
-  ".claude",
+const LOG_PATH = join(getClaudeDir(),
   "LIFEOS",
   "MEMORY",
   "OBSERVABILITY",

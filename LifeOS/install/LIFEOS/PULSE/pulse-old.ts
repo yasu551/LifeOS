@@ -9,11 +9,10 @@
 
 import { join } from "path"
 import { readFileSync } from "fs"
-import { homedir } from "node:os";
 
 // ── Load .env before anything else ──
 
-const envPath = join(homedir(), ".claude", ".env")
+const envPath = join(getClaudeDir(), ".env")
 try {
   const envContent = readFileSync(envPath, "utf-8")
   for (const line of envContent.split("\n")) {
@@ -44,10 +43,11 @@ import {
   spawnScript,
   spawnClaude,
 } from "./lib"
+import { getClaudeDir } from "../TOOLS/Paths.ts"
 
 // ── Constants ──
 
-const PULSE_DIR = join(homedir(), ".claude", "LIFEOS", "PULSE")
+const PULSE_DIR = join(getClaudeDir(), "LIFEOS", "PULSE")
 const STATE_PATH = join(PULSE_DIR, "state", "state.json")
 const PID_PATH = join(PULSE_DIR, "state", "pulse.pid")
 const HOOK_PORT = parseInt(process.env.HOOK_SERVER_PORT || "8686", 10)

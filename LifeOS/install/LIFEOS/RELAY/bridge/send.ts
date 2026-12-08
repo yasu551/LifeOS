@@ -6,12 +6,11 @@
 // (a real secret still blocks); a message to any other number is an outward send.
 import { appendFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join, resolve } from "node:path";
-import { homedir } from "node:os";
 import { createHash } from "node:crypto";
 import { formatBlocked, gatedTransmit, isOwnLine, type GateDeps } from "../../TOOLS/lib/SendGate.ts";
 import { remoteLinks } from "./remote-links.ts";
 import { isCard, leadEmoji, originEmoji, prepCard, stripMarkup } from "../../TOOLS/TextFormat.ts";
-import { lifeosPath } from "../../TOOLS/Paths.ts";
+import { lifeosPath, getClaudeDir } from "../../TOOLS/Paths.ts";
 
 const mimeTypes: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".heic": "image/heic", ".webp": "image/webp" };
 
@@ -124,7 +123,7 @@ export type RelaySendResult = { ok: true; out: Record<string, unknown>; flags: s
 /** Spectrum/iMessage transport. Imports are lazy so the gate path loads without the bridge's runtime. */
 export async function photonTransmit(a: RelayTransmitArgs) {
   const env: Record<string, string> = {};
-  for (const line of readFileSync(join(homedir(), ".claude/.env"), "utf8").split("\n")) {
+  for (const line of readFileSync(join(getClaudeDir(), ".env"), "utf8").split("\n")) {
     const m = line.match(/^\s*(?:export\s+)?([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
     if (m) env[m[1]!] = m[2]!.replace(/^["']|["']$/g, "");
   }

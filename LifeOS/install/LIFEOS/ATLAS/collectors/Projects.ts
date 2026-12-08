@@ -5,10 +5,10 @@
 
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
 import type { AssetObs, CollectResult, Collector, EdgeObs } from "../Store";
+import { getClaudeDir } from "../../TOOLS/Paths.ts";
 
-const PROJECTS_PATH = join(homedir(), ".claude/LIFEOS/USER/PROJECTS.md");
+const PROJECTS_PATH = join(getClaudeDir(), "LIFEOS/USER/PROJECTS.md");
 
 const strip = (s: string) => s.replace(/\*\*/g, "").replace(/[🟡🟢🎯🚨⚠️]/gu, "").trim();
 

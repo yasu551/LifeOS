@@ -10,9 +10,10 @@ import { safeCallerConfig } from "../../../LIFEOS/ASSAY/Assay";
 import { inference } from "../../../LIFEOS/TOOLS/Inference";
 import { textRequest } from "../../../LIFEOS/TOOLS/DeliveredContext";
 import { classifyTranscript, isCompaction } from "../../../LIFEOS/RELAY/bridge/transcriptClass.ts";
+import { getClaudeDir } from "../../../LIFEOS/TOOLS/Paths.ts";
 
 const HOME = homedir();
-const LIFEOS_DIR = join(HOME, ".claude");
+const LIFEOS_DIR = getClaudeDir();
 const STATE_DIR = join(LIFEOS_DIR, "LIFEOS", "MEMORY", "STATE");
 const WORK_DIR = join(LIFEOS_DIR, "LIFEOS", "MEMORY", "WORK");
 // Claude Code writes one transcript dir per working directory under

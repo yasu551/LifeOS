@@ -11,7 +11,7 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { lifeosPath } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
+import { lifeosPath, getClaudeDir } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
 import { installVerb } from "./lib/InstallVerb";
 
 const HOME = homedir();
@@ -47,7 +47,7 @@ const bunBin = process.execPath;
 const plist = readFileSync(TEMPLATE, "utf8")
   .replaceAll("{{BUN}}", bunBin)
   .replaceAll("{{BUN_DIR}}", dirname(bunBin))
-  .replaceAll("{{HOME}}", HOME);
+  .replaceAll("{{CLAUDE_DIR}}", () => getClaudeDir()).replaceAll("{{HOME}}", HOME);
 
 mkdirSync(dirname(TARGET), { recursive: true });
 writeFileSync(TARGET, plist);

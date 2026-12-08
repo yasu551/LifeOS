@@ -75,11 +75,11 @@ echo "[6/6] Installing LaunchAgent..."
 
 # Substitute __HOME__ placeholder with actual home directory
 mkdir -p "$(dirname "$PLIST_DST")"
-sed "s|__HOME__|$HOME_DIR|g" "$PLIST_SRC" > "$PLIST_DST"
+sed -e "s|__CLAUDE_DIR__|${CLAUDE_CONFIG_DIR:-$HOME_DIR/.claude}|g" -e "s|__HOME__|$HOME_DIR|g" "$PLIST_SRC" > "$PLIST_DST"
 echo "  Installed $PLIST_DST"
 
 # Ensure logs directory exists
-mkdir -p "$HOME_DIR/.claude/LIFEOS/PULSE/logs"
+mkdir -p "${CLAUDE_CONFIG_DIR:-$HOME_DIR/.claude}/LIFEOS/PULSE/logs"
 
 # public issue #2068, @m4rkolson: use bootout+bootstrap for proper error detection and confirmation
 DOMAIN="gui/$(id -u)"
@@ -117,7 +117,7 @@ done
 
 if [ "$RUNNING" -ne 1 ]; then
     echo "  ERROR: $PLIST_LABEL was bootstrapped but no process is running." >&2
-    echo "  Check $HOME_DIR/.claude/LIFEOS/PULSE/logs/menubar-stderr.log" >&2
+    echo "  Check ${CLAUDE_CONFIG_DIR:-$HOME_DIR/.claude}/LIFEOS/PULSE/logs/menubar-stderr.log" >&2
     launchctl print "$DOMAIN/$PLIST_LABEL" 2>&1 | grep -E "last exit code|state =" >&2 || true
     exit 1
 fi
