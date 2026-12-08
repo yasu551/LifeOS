@@ -346,11 +346,13 @@ export const KNOWN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "CronCreate", "CronDelete", "CronList", "TeamCreate", "TeamDelete",
 ]);
 
-/** Undoes rebaseConfigRootRules: moved copies and the root's write denies dropped (bar those in sourceDeny), moved rules back in their ~/.claude form. */
+/** Undoes rebaseConfigRootRules: moved copies and the root's write denies dropped (bar those in sourceDeny, which count as present), moved rules back in their ~/.claude form. */
 export function unrebaseConfigRootRules(settings: Record<string, unknown>, home: string, configRoot: string, sourceDeny: unknown[] = []): void {
   const rw = configRootRewriter(home, configRoot);
   if (!rw) return;
-  const restore = (list: unknown[], dropCopies: boolean, dropWrites = false) => {
+  const restore = (given: unknown[], dropCopies: boolean, dropWrites = false) => {
+    // The merge re-adds every write deny here, so one the sources carry cannot be deleted from settings.json.
+    const list = dropWrites ? [...given, ...sourceDeny.filter((r) => typeof r === "string" && rw.workRootDenies.includes(r) && !given.includes(r))] : given;
     const out: unknown[] = [];
     const fromMoved = new Set<string>();
     for (const x of list) {

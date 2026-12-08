@@ -248,9 +248,7 @@ async function run(dryRun: boolean): Promise<number> {
   const snapshot = await parseJsonFileOrThrow(MERGE_SNAPSHOT_PATH);
   // MergeSettings writes the rules naming ~/.claude in this root's form; compare in the sources' form so none reach the overlay.
   const root = path.resolve(CLAUDE_DIR);
-  // A write deny is the overlay's own only while settings.json still has it: the merge re-adds a deleted one anyway.
-  const actualDeny = ((actual.permissions as Record<string, unknown> | undefined)?.deny as unknown[] | undefined) ?? [];
-  const sourceDeny = (((mergeSettings(system, user).permissions as Record<string, unknown> | undefined)?.deny as unknown[] | undefined) ?? []).filter((r) => actualDeny.includes(r));
+  const sourceDeny = ((mergeSettings(system, user).permissions as Record<string, unknown> | undefined)?.deny as unknown[] | undefined) ?? [];
   unrebaseConfigRootRules(actual, os.homedir(), root, sourceDeny);
   unrebaseConfigRootRules(snapshot, os.homedir(), root, sourceDeny);
 

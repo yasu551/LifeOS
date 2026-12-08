@@ -446,6 +446,19 @@ describe("the settings CLIs under a non-default root", () => {
     expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude/*)");
   });
 
+  test("an overlay write deny deleted from settings.json alongside another deny edit stays in the overlay", () => {
+    const { work, settings, user, merge } = setup();
+    write(user, { permissions: { deny: { __merge: "append", values: ["Bash(cp *~/.claude/*)"] } } });
+    mergesCleanly(merge());
+    edit(settings, (s) => { s.permissions.deny = [...s.permissions.deny.filter((r: string) => r !== "Bash(cp *~/.claude/*)"), "Bash(bar:*)"]; });
+    mergesCleanly(merge());
+    expect(read(user).permissions.deny.__merge).toBe("append");
+    expect(read(user).permissions.deny.values.toSorted()).toEqual(["Bash(bar:*)", "Bash(cp *~/.claude/*)"]);
+    copyFileSync(user, join(work, "LIFEOS", "USER", "CONFIG", "settings.user.json"));
+    mergesCleanly(merge(work, work));
+    expect(read(join(work, "settings.json")).permissions.deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
   test("a hand-added deny on writes into the install's own root is kept", () => {
     const { settings, user, merge } = setup();
     mergesCleanly(merge());
