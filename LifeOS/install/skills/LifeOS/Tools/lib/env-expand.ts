@@ -1,5 +1,5 @@
 /**
- * env-expand — the one write-time transform for the payload's settings `env` values.
+ * env-expand — the write-time transforms for the payload's settings: `env` values and the rules naming ~/.claude.
  *
  * The harness injects env values verbatim with no shell expansion, so InstallSettings
  * expands them when it writes settings.json, and Uninstall applies the same transform
@@ -25,4 +25,57 @@ export function expandEnvValue(value: string, home: string, configRoot: string):
   const m = value.match(/^(?:\$HOME|\$\{HOME\}|~)\/\.claude(?=\/|$)/);
   if (m && configRoot) return configRoot.replace(/\/+$/, "") + value.slice(m[0].length);
   return expandLeadingHome(value, home);
+}
+
+const DEFAULT_ROOT = "~/.claude";
+
+/** Moves allow-side `~/.claude` rules to the config root; deny-side lists keep them and gain the moved copy. */
+export function rebaseConfigRootRules(settings: Record<string, unknown>, home: string, configRoot: string): void {
+  const root = configRoot.replace(/\/+$/, "") || "/";
+  const h = home.replace(/\/+$/, "");
+  const rootAsTilde = h && root.startsWith(h + "/") ? "~" + root.slice(h.length) : null;
+  if (rootAsTilde === DEFAULT_ROOT) return;
+  // A root at or above home would turn `Edit(~/.claude/**)` into the whole home, so its allow rules are dropped instead.
+  const tooBroad = root === "/" || (h !== "" && (root === h || h.startsWith(root + "/")));
+  // A root inside ~/.claude still starts with it; skip what is already moved so a second pass changes nothing.
+  const inside = rootAsTilde?.startsWith(DEFAULT_ROOT + "/") ? rootAsTilde.slice(DEFAULT_ROOT.length).replace(/[.*+?^${}()|[\]\\]/g, "\\$&") : null;
+  // Excludes look-alikes such as ~/.claude-max and ~/.claude.json.
+  const pattern = "~/\\.claude" + (inside ? `(?!${inside}(?:[^\\w.-]|$))` : "") + String.raw`(?![\w-]|\.\w)`;
+  const namesDefaultRoot = (s: string) => new RegExp(pattern).test(s);
+  // Read/Edit outside home need `//abs`: a single `/` anchors at the settings file's directory.
+  const replaceRoot = (s: string) =>
+    s.replace(new RegExp(pattern, "g"), () => rootAsTilde ?? (/^(Read|Edit)\(/.test(s) ? "/" + root : root));
+  const replaceAll = (list: unknown[]) => {
+    if (tooBroad) return list.filter((x) => typeof x !== "string" || !namesDefaultRoot(x));
+    // A moved rule can land on one the overlay already carries in its moved form; keep one.
+    const out: unknown[] = [];
+    const movedHere = new Set<unknown>();
+    for (const x of list) {
+      const moved = typeof x === "string" ? replaceRoot(x) : x;
+      if (moved !== x) movedHere.add(moved);
+      if (out.includes(moved) && (movedHere.has(moved) || movedHere.has(x))) continue;
+      out.push(moved);
+    }
+    return out;
+  };
+  const keepAndAdd = (list: unknown[]) => {
+    if (tooBroad) return list;
+    const out: unknown[] = [];
+    for (const x of list) {
+      out.push(x);
+      const moved = typeof x === "string" ? replaceRoot(x) : x;
+      if (moved !== x && !list.includes(moved) && !out.includes(moved)) out.push(moved);
+    }
+    return out;
+  };
+  const perms = settings.permissions as Record<string, unknown> | undefined;
+  if (perms && typeof perms === "object") {
+    if (Array.isArray(perms.allow)) perms.allow = replaceAll(perms.allow);
+    for (const k of ["ask", "deny"]) if (Array.isArray(perms[k])) perms[k] = keepAndAdd(perms[k] as unknown[]);
+  }
+  const auto = settings.autoMode as Record<string, unknown> | undefined;
+  if (auto && typeof auto === "object") {
+    for (const k of ["allow", "environment"]) if (Array.isArray(auto[k])) auto[k] = replaceAll(auto[k] as unknown[]);
+    if (Array.isArray(auto.hard_deny)) auto.hard_deny = keepAndAdd(auto.hard_deny);
+  }
 }

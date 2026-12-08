@@ -49,7 +49,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { mergeSettings, deepEqual, parseJsonFileOrThrow, MERGE_SNAPSHOT_PATH } from "./MergeSettings";
+import { mergeSettings, deepEqual, parseJsonFileOrThrow, rebaseConfigRootRules, MERGE_SNAPSHOT_PATH } from "./MergeSettings";
 import { atomicWriteText } from "../PULSE/lib/atomic-write";
 import { getClaudeDir } from "./Paths"; // public issue #1974 @sabo961, PR #1918 @PigLardLord
 
@@ -232,9 +232,13 @@ function getAtPath(target: any, segments: string[]): any {
 }
 
 async function run(dryRun: boolean): Promise<number> {
+  // MergeSettings moves ~/.claude rules to this root; every layer is compared in that form, a pre-move snapshot included.
+  const root = path.resolve(CLAUDE_DIR);
   const system = await parseJsonFileOrThrow(SYSTEM_PATH);
+  rebaseConfigRootRules(system, os.homedir(), root);
   const user = await parseJsonFileOrThrow(USER_PATH);
   const actual = await parseJsonFileOrThrow(GENERATED_PATH);
+  rebaseConfigRootRules(actual, os.homedir(), root);
 
   // Three-way base: the last merge output. Without it we cannot distinguish
   // "user edited settings.json" from "sources changed since the last merge",
@@ -246,6 +250,7 @@ async function run(dryRun: boolean): Promise<number> {
     return 0;
   }
   const snapshot = await parseJsonFileOrThrow(MERGE_SNAPSHOT_PATH);
+  rebaseConfigRootRules(snapshot, os.homedir(), root);
 
   const drift = collectDrift(snapshot, actual);
 

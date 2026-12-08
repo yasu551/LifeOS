@@ -31,7 +31,7 @@ import { atomicWriteText } from "./lib/atomic-write";
 import { join } from "node:path";
 import { homedir } from "node:os";
 import { refuseDevInstallWrites } from "./InstallEngine";
-import { expandEnvValue, expandLeadingHome } from "./lib/env-expand";
+import { expandEnvValue, expandLeadingHome, rebaseConfigRootRules } from "./lib/env-expand";
 import { EXEC_ALLOW_ENTRY } from "./lib/exec-allow";
 
 export { expandLeadingHome };
@@ -79,6 +79,7 @@ if (!existsSync(templatePath)) {
 
 const template = JSON.parse(readFileSync(templatePath, "utf8")) as Record<string, unknown>;
 const expandedCount = expandEnvBlock(template, home, args.configRoot);
+rebaseConfigRootRules(template, home, args.configRoot);
 
 const report: Record<string, unknown> = { ok: true, apply: args.apply, target: targetPath, envValuesExpanded: expandedCount };
 
