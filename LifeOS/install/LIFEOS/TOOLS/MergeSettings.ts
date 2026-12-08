@@ -258,7 +258,7 @@ export function defaultRootWriteDenies(home: string): string[] {
 export function configRootRewriter(home: string, configRoot: string) {
   const root = configRoot.replace(/\/+$/, "") || "/";
   const h = home.replace(/\/+$/, "");
-  const rootAsTilde = h && root.startsWith(h + "/") ? "~" + root.slice(h.length) : null;
+  const rootAsTilde = home !== "" && root.startsWith(h + "/") ? "~" + root.slice(h.length) : null;
   if (rootAsTilde === DEFAULT_ROOT) return null;
   // A root at or above home would turn `Edit(~/.claude/**)` into the whole home, so its allow rules are dropped instead.
   const tooBroad = root === "/" || (h !== "" && (root === h || h.startsWith(root + "/")));
@@ -276,7 +276,7 @@ export function configRootRewriter(home: string, configRoot: string) {
     replaceRoot: (s: string) => s.replace(new RegExp(pattern, "g"), () => rootAsTilde ?? (/^(Read|Edit)\(/.test(s) ? "/" + root : root)),
     restoreRoot: (s: string) => {
       const spelled = rootAsTilde ?? (/^(Read|Edit)\(/.test(s) ? "/" + root : root);
-      return s.replace(new RegExp(spelled.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?![\\w.-])", "g"), () => DEFAULT_ROOT);
+      return s.replace(new RegExp("(?<![\\w.~/-])" + spelled.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + String.raw`(?![\w-]|\.\w)`, "g"), () => DEFAULT_ROOT);
     },
   };
 }
@@ -298,13 +298,12 @@ export function rebaseConfigRootRules(settings: Record<string, unknown>, home: s
     }
     return out;
   };
-  const keepAndAdd = (list: unknown[]) => {
+  const keepAndAdd = (list: unknown[], unmoved: string[] = []) => {
     if (rw.tooBroad) return list;
     const out: unknown[] = [];
     for (const x of list) {
       out.push(x);
-      // Moving a write deny would deny this install's own root.
-      const moved = typeof x === "string" && !rw.workRootDenies.includes(x) ? rw.replaceRoot(x) : x;
+      const moved = typeof x === "string" && !unmoved.includes(x) ? rw.replaceRoot(x) : x;
       if (moved !== x && !list.includes(moved) && !out.includes(moved)) out.push(moved);
     }
     return out;
@@ -312,7 +311,9 @@ export function rebaseConfigRootRules(settings: Record<string, unknown>, home: s
   const perms = settings.permissions as Record<string, unknown> | undefined;
   if (perms && typeof perms === "object") {
     if (Array.isArray(perms.allow)) perms.allow = replaceAll(perms.allow);
-    for (const k of ["ask", "deny"]) if (Array.isArray(perms[k])) perms[k] = keepAndAdd(perms[k] as unknown[]);
+    if (Array.isArray(perms.ask)) perms.ask = keepAndAdd(perms.ask);
+    // Moving a write deny would deny this install's own root.
+    if (Array.isArray(perms.deny)) perms.deny = keepAndAdd(perms.deny, rw.workRootDenies);
     // The unscoped write allows (cp:*, tee:*, ...) would reach the default root this install does not own.
     if (!rw.insideDefaultRoot) {
       if (perms.deny === undefined) perms.deny = [];
@@ -345,25 +346,31 @@ export const KNOWN_TOOL_NAMES: ReadonlySet<string> = new Set([
   "CronCreate", "CronDelete", "CronList", "TeamCreate", "TeamDelete",
 ]);
 
-/** Undoes rebaseConfigRootRules: the root's write denies and moved copies dropped, moved rules back in their ~/.claude form. */
-export function unrebaseConfigRootRules(settings: Record<string, unknown>, home: string, configRoot: string): void {
+/** Undoes rebaseConfigRootRules: moved copies and the root's write denies dropped (bar those in sourceDeny), moved rules back in their ~/.claude form. */
+export function unrebaseConfigRootRules(settings: Record<string, unknown>, home: string, configRoot: string, sourceDeny: unknown[] = []): void {
   const rw = configRootRewriter(home, configRoot);
   if (!rw) return;
-  const restore = (list: unknown[], dropCopies: boolean) => {
+  const restore = (list: unknown[], dropCopies: boolean, dropWrites = false) => {
     const out: unknown[] = [];
+    const fromMoved = new Set<string>();
     for (const x of list) {
       if (typeof x !== "string") { out.push(x); continue; }
-      if (dropCopies && !rw.insideDefaultRoot && rw.workRootDenies.includes(x)) continue;
+      if (dropWrites && rw.workRootDenies.includes(x) && !sourceDeny.includes(x)) continue;
       const original = rw.tooBroad ? x : rw.restoreRoot(x);
-      if (original !== x && dropCopies && list.includes(original)) continue;
-      if (original === x || !out.includes(original)) out.push(original);
+      if (original !== x) {
+        if (dropCopies && list.includes(original)) continue;
+        fromMoved.add(original);
+      }
+      if (out.includes(original) && (original !== x || fromMoved.has(original))) continue;
+      out.push(original);
     }
     return out;
   };
   const perms = settings.permissions as Record<string, unknown> | undefined;
   if (perms && typeof perms === "object") {
     if (Array.isArray(perms.allow)) perms.allow = restore(perms.allow, false);
-    for (const k of ["ask", "deny"]) if (Array.isArray(perms[k])) perms[k] = restore(perms[k] as unknown[], true);
+    if (Array.isArray(perms.ask)) perms.ask = restore(perms.ask, true);
+    if (Array.isArray(perms.deny)) perms.deny = restore(perms.deny, true, !rw.insideDefaultRoot);
   }
   const auto = settings.autoMode as Record<string, unknown> | undefined;
   if (auto && typeof auto === "object") {

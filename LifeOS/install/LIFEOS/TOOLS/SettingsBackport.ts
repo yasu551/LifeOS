@@ -237,7 +237,8 @@ async function run(dryRun: boolean): Promise<number> {
   const actual = await parseJsonFileOrThrow(GENERATED_PATH);
   // MergeSettings writes the rules naming ~/.claude in this root's form; compare in the sources' form so none reach the overlay.
   const root = path.resolve(CLAUDE_DIR);
-  unrebaseConfigRootRules(actual, os.homedir(), root);
+  const sourceDeny = ((mergeSettings(system, user).permissions as Record<string, unknown> | undefined)?.deny as unknown[] | undefined) ?? [];
+  unrebaseConfigRootRules(actual, os.homedir(), root, sourceDeny);
 
   // Three-way base: the last merge output. Without it we cannot distinguish
   // "user edited settings.json" from "sources changed since the last merge",
@@ -249,7 +250,7 @@ async function run(dryRun: boolean): Promise<number> {
     return 0;
   }
   const snapshot = await parseJsonFileOrThrow(MERGE_SNAPSHOT_PATH);
-  unrebaseConfigRootRules(snapshot, os.homedir(), root);
+  unrebaseConfigRootRules(snapshot, os.homedir(), root, sourceDeny);
 
   const drift = collectDrift(snapshot, actual);
 

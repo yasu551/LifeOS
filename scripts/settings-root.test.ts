@@ -162,6 +162,28 @@ describe("unrebaseConfigRootRules", () => {
     }
   });
 
+  test("leaves a rule alone when the root only appears inside another path, and keeps the dotted end", () => {
+    const t = rebased("/srv/cfg");
+    t.permissions.allow.push("Bash(cat /mnt/srv/cfg/*)");
+    t.permissions.deny.push("Bash(rm -rf /mnt/srv/cfg)");
+    t.autoMode.environment.push("Everything the user keeps in ~/.claude.");
+    const max = rebased(`${HOME}/.claude-max`);
+    max.permissions.allow.push("Bash(ls ~/.claude.)");
+    rebaseConfigRootRules(t, HOME, "/srv/cfg");
+    unrebaseConfigRootRules(t, HOME, "/srv/cfg");
+    unrebaseConfigRootRules(max, HOME, `${HOME}/.claude-max`);
+    expect(t.permissions.allow).toContain("Bash(cat /mnt/srv/cfg/*)");
+    expect(t.permissions.deny).toContain("Bash(rm -rf /mnt/srv/cfg)");
+    expect(t.autoMode.environment).toContain("Everything the user keeps in ~/.claude.");
+    expect(max.permissions.allow).toContain("Bash(ls ~/.claude.)");
+  });
+
+  test("treats /.claude as the default root when home is /", () => {
+    const t = template();
+    rebaseConfigRootRules(t, "/", "/.claude");
+    expect(t).toEqual(template());
+  });
+
   test("keeps a user's own write deny at a root inside ~/.claude", () => {
     const root = `${HOME}/.claude/profiles/work`;
     const t = rebased(root);
@@ -361,6 +383,47 @@ describe("the settings CLIs under a non-default root", () => {
     mergesCleanly(merge());
     expect(read(user).permissions.deny).toEqual({ __merge: "append", values: ["Bash(cp *~/.claude/*)"] });
     expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
+  test("a hand-added allow rule in its ~/.claude form merges without refusing", () => {
+    const { settings, merge } = setup();
+    mergesCleanly(merge());
+    edit(settings, (s) => {
+      s.permissions.allow.push("Edit(~/.claude/**)");
+      s.autoMode.allow.push(template().autoMode.allow.find((r: string) => namesDefaultRoot(r)));
+    });
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+  });
+
+  test("a write deny the user puts in ask or hard_deny is kept, and ask still gains the moved copy", () => {
+    const { settings, user, merge } = setup();
+    write(user, { permissions: { ask: { __merge: "append", values: ["Edit(~/.claude/**)"] } } });
+    mergesCleanly(merge());
+    expect(read(settings).permissions.ask).toContain("Edit(~/.claude-max/**)");
+    edit(settings, (s) => {
+      s.autoMode.hard_deny.push("Bash(cp *~/.claude/*)");
+      s.permissions.ask.push("Bash(foo:*)");
+    });
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+    expect(read(user).permissions.ask).toEqual({ __merge: "append", values: ["Edit(~/.claude/**)", "Bash(foo:*)"] });
+    expect(read(settings).autoMode.hard_deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
+  test("a write deny carried by the overlay survives a pin, for the work install too", () => {
+    const { work, settings, user, merge } = setup();
+    write(user, { permissions: { deny: { __merge: "append", values: ["Bash(cp *~/.claude/*)"] } } });
+    mergesCleanly(merge());
+    edit(settings, (s) => { s.permissions.deny = s.permissions.deny.filter((r: string) => r !== template().permissions.deny[0]); });
+    mergesCleanly(merge());
+    const overlay = read(user);
+    expect(Array.isArray(overlay.permissions.deny)).toBe(true);
+    expect(overlay.permissions.deny).toContain("Bash(cp *~/.claude/*)");
+    expect(overlay.permissions.deny).not.toContain("Bash(mv *~/.claude/*)");
+    copyFileSync(user, join(work, "LIFEOS", "USER", "CONFIG", "settings.user.json"));
+    mergesCleanly(merge(work, work));
+    expect(read(join(work, "settings.json")).permissions.deny).toContain("Bash(cp *~/.claude/*)");
   });
 
   test("rules from the overlay and hand edits reach the overlay in their ~/.claude form only", () => {
