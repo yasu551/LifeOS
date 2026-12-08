@@ -231,6 +231,32 @@ function stampTarget(absPath: string): void {
   }
 }
 
+export function insertProposalEntry(current: string, editText: string, ts: string, kind: ProposalTargetKind): string {
+  if (kind === "projects") {
+    const withRow = appendProjectsTableRow(current, editText.trim());
+    if (withRow !== null) return withRow;
+  }
+  const sectionHeader = "## Memory-System Proposals";
+  const entry = `- ${editText} <!-- applied: ${ts} -->`;
+  if (current.includes(sectionHeader)) return current.replace(sectionHeader, `${sectionHeader}\n${entry}`);
+  return current.trimEnd() + `\n\n${sectionHeader}\n\n${entry}\n`;
+}
+
+function appendProjectsTableRow(current: string, row: string): string | null {
+  if (!/^\|.*\|$/.test(row)) return null;
+  const lines = current.split("\n");
+  const heading = lines.findIndex((l) => l.trim() === "## Projects Table");
+  if (heading === -1) return null;
+  let lastRow = -1;
+  for (let i = heading + 1; i < lines.length && !/^#{1,6}\s/.test(lines[i]!); i++) {
+    if (lines[i]!.startsWith("|")) lastRow = i;
+    else if (lastRow !== -1) break;
+  }
+  if (lastRow === -1) return null;
+  lines.splice(lastRow + 1, 0, row);
+  return lines.join("\n");
+}
+
 export function applyProposalEdit(
   targetFile: string,
   editText: string,
@@ -252,15 +278,8 @@ export function applyProposalEdit(
   if (!boundary.ok) return { ok: false, reason: `proposal apply refused at the system/user boundary: ${boundary.reason}` };
   try {
     const current = readFileSync(resolved, "utf8");
-    const sectionHeader = "## Memory-System Proposals";
     const ts = new Date().toISOString();
-    const entry = `\n- ${editText} <!-- applied: ${ts} -->`;
-    let next: string;
-    if (current.includes(sectionHeader)) {
-      next = current.replace(sectionHeader, `${sectionHeader}\n${entry.trim()}`);
-    } else {
-      next = current.trimEnd() + `\n\n${sectionHeader}\n\n${entry.trim()}\n`;
-    }
+    const next = insertProposalEntry(current, editText, ts, inferProposalKind(targetFile));
     // Content-carrying audit event BEFORE the write, fail-closed (Phase 1.5,
     // 20260816-cortex-ledger-build): auto-applied proposals are robot writes to
     // identity-class files — the highest blast radius in the memory system — so
