@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { rebaseConfigRootRules } from "../LifeOS/Tools/lib/env-expand";
-import { expandEnvHomeReferences, rebaseConfigRootRules as mergeCopy } from "../LifeOS/install/LIFEOS/TOOLS/MergeSettings";
+import { defaultRootWriteDenies, rebaseConfigRootRules } from "../LifeOS/Tools/lib/env-expand";
+import { expandEnvHomeReferences, rebaseConfigRootRules as mergeCopy, unrebaseConfigRootRules } from "../LifeOS/install/LIFEOS/TOOLS/MergeSettings";
 
 const LIFEOS = join(import.meta.dir, "..", "LifeOS");
 const TEMPLATE = join(LIFEOS, "install", "settings.system.json");
@@ -63,7 +63,7 @@ describe("rebaseConfigRootRules", () => {
       expect(t.permissions.allow).not.toContain("Edit(~/**)");
       expect(strings(t.permissions.allow).some((s) => s.startsWith("Edit(//"))).toBe(before.permissions.allow.some((s: string) => s.startsWith("Edit(//")));
       expect(t.permissions.allow.length).toBeLessThan(before.permissions.allow.length);
-      expect(t.permissions.deny).toEqual(before.permissions.deny);
+      expect(t.permissions.deny).toEqual([...before.permissions.deny, ...defaultRootWriteDenies(HOME)]);
       expect(t.autoMode.hard_deny).toEqual(before.autoMode.hard_deny);
     }
   });
@@ -91,17 +91,83 @@ describe("rebaseConfigRootRules", () => {
     const s = { permissions: { allow: [1, null, "Edit(~/.claude/x)"], deny: ["Bash(x)", "Bash(x)", { a: 1 }] } };
     rebaseConfigRootRules(s, HOME, `${HOME}/.claude-max`);
     expect(s.permissions.allow).toEqual([1, null, "Edit(~/.claude-max/x)"]);
-    expect(s.permissions.deny).toEqual(["Bash(x)", "Bash(x)", { a: 1 }]);
+    expect(s.permissions.deny).toEqual(["Bash(x)", "Bash(x)", { a: 1 }, ...defaultRootWriteDenies(HOME)]);
+  });
+
+  test("denies writes into the default root under any other root, and only there", () => {
+    const denies = defaultRootWriteDenies(HOME);
+    for (const root of [`${HOME}/.claude-max`, "/srv/cfg", HOME]) {
+      const deny = rebased(root).permissions.deny;
+      expect(denies.filter((r) => !deny.includes(r))).toEqual([]);
+    }
+    expect(denies).toContain("Edit(~/.claude/**)");
+    expect(denies).toContain("Bash(sort *~/.claude/*)");
+    expect(denies).toContain("Bash(find *$HOME/.claude)");
+    expect(denies).toContain("Bash(yq *${HOME}/.claude/*)");
+    expect(denies).toContain(`Bash(tee *${HOME}/.claude/*)`);
+    expect(rebased(`${HOME}/.claude`).permissions.deny).not.toContain("Edit(~/.claude/**)");
+    expect(rebased(`${HOME}/.claude/profiles/work`).permissions.deny).not.toContain("Edit(~/.claude/**)");
+  });
+
+  test("the write denies catch writes into the default root and leave the install's own root alone", () => {
+    // A model of the documented Bash rule matching: `*` matches any text, and a rule matches the whole command.
+    const bashDenies = strings(rebased(`${HOME}/.claude-max`).permissions.deny)
+      .filter((r) => r.startsWith("Bash("))
+      .map((r) => new RegExp("^" + r.slice(5, -1).replace(/[.+?^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$"));
+    const denied = (cmd: string) => bashDenies.some((re) => re.test(cmd));
+    for (const cmd of ["cp x ~/.claude/settings.json", "tee $HOME/.claude/CLAUDE.md", "mv a /Users/u/.claude", "mkdir -p ~/.claude/LIFEOS/MEMORY", "sed -i s/a/b/ ${HOME}/.claude/x", "ln -s a ~/.claude/hooks/x", "touch ~/.claude/x", "chmod 600 /Users/u/.claude/.env"])
+      expect([cmd, denied(cmd)]).toEqual([cmd, true]);
+    for (const cmd of ["sort -o ~/.claude/x y", "uniq y $HOME/.claude/x", "yq -i .a=1 ~/.claude/x.yaml", "xxd -r y ~/.claude/x", "say -o ~/.claude/x.aiff hi", "tree -o ~/.claude/x", "find ~/.claude/x -delete"])
+      expect([cmd, denied(cmd)]).toEqual([cmd, true]);
+    for (const cmd of ["cp x ~/.claude-max/settings.json", "mkdir -p ~/.claude-max/LIFEOS", "tee /Users/u/.claude-max/x", "cp x ./.claude/settings.json", "cp x ~/.claude.json", "touch ~/.claude-maxx"])
+      expect([cmd, denied(cmd)]).toEqual([cmd, false]);
+  });
+
+  test("WRITE_COMMANDS covers every command the shipped allow list runs unscoped that can write a file", () => {
+    // Classifying a new unscoped allow here is the point: a write command must join WRITE_COMMANDS.
+    const READS_ONLY = ["basename", "bat", "cat", "cd", "cmp", "column", "comm", "cut", "date", "diff", "dig", "dirname", "disown", "egrep", "expr", "eza", "false", "fd", "fgrep", "file", "grep", "groups", "head", "hexdump", "host", "htop", "id", "jq", "less", "ls", "lsof", "md5", "md5sum", "more", "nslookup", "od", "paste", "pbcopy", "pbpaste", "ping", "ps", "pwd", "readlink", "realpath", "rg", "seq", "sha256sum", "shasum", "sleep", "stat", "tail", "test", "top", "tr", "true", "type", "uname", "uptime", "wait", "wc", "which", "whoami", "whois"];
+    // echo/printf write only through redirects (Edit covers them); the rest write without naming the path or run code: known gaps.
+    const NOT_COVERED = ["awk", "bun", "echo", "git", "interceptor", "launchctl", "printf"];
+    const writes = new Set(defaultRootWriteDenies(HOME).filter((r) => r.startsWith("Bash(")).map((r) => r.slice(5).split(" ")[0]));
+    const unscoped = [...new Set(strings(template().permissions.allow).filter((r) => r.startsWith("Bash(")).map((r) => r.slice(5).split(/[ :)]/)[0]))];
+    expect(unscoped.filter((c) => !writes.has(c) && !READS_ONLY.includes(c) && !NOT_COVERED.includes(c))).toEqual([]);
+    expect([...writes].filter((c) => !unscoped.includes(c))).toEqual([]);
   });
 
   test("the MergeSettings copy is the same code as the installer's", () => {
     const body = (file: string) => {
       const src = readFileSync(file, "utf8");
       return src.slice(src.indexOf("const DEFAULT_ROOT"), src.indexOf("\n}\n", src.indexOf("export function rebaseConfigRootRules")))
-        .replace(/^\/\*\*.*\*\/$/m, "");
+        .replace(/^\/\*\*.*\*\/$/gm, "");
     };
     expect(body(join(LIFEOS, "install", "LIFEOS", "TOOLS", "MergeSettings.ts"))).toBe(body(join(LIFEOS, "Tools", "lib", "env-expand.ts")));
     for (const root of [`${HOME}/.claude`, `${HOME}/.claude-max`, "/srv/cfg", HOME]) expect(rebased(root, mergeCopy)).toEqual(rebased(root));
+  });
+});
+
+describe("unrebaseConfigRootRules", () => {
+  test("gives back the template for every root, too broad ones included", () => {
+    for (const root of [`${HOME}/.claude`, `${HOME}/.claude-max`, `${HOME}/.claude/profiles/work`, "/srv/cfg"]) {
+      const t = rebased(root);
+      unrebaseConfigRootRules(t, HOME, root);
+      expect(t).toEqual(template());
+    }
+    for (const root of [HOME, "/"]) {
+      const t = rebased(root);
+      t.permissions.allow.push(`Read(/${HOME}/notes/**)`, "Bash(cat /etc/hosts)");
+      unrebaseConfigRootRules(t, HOME, root);
+      expect(t.permissions.deny).toEqual(template().permissions.deny);
+      expect(t.permissions.allow).toContain(`Read(/${HOME}/notes/**)`);
+      expect(t.permissions.allow).toContain("Bash(cat /etc/hosts)");
+    }
+  });
+
+  test("keeps a user's own write deny at a root inside ~/.claude", () => {
+    const root = `${HOME}/.claude/profiles/work`;
+    const t = rebased(root);
+    t.permissions.deny.push("Bash(cp *~/.claude/*)");
+    unrebaseConfigRootRules(t, HOME, root);
+    expect(t.permissions.deny).toContain("Bash(cp *~/.claude/*)");
   });
 });
 
@@ -147,6 +213,7 @@ describe("the settings CLIs under a non-default root", () => {
     expect(run([join(LIFEOS, "Tools", "InstallSettings.ts"), "--config-root", fresh, "--skill-root", LIFEOS, "--apply"], fresh).exitCode).toBe(0);
     const s = read(join(fresh, "settings.json"));
     expect(s.permissions.allow).toContain("Edit(~/fresh/**)");
+    expect(s.permissions.deny).toContain("Edit(~/.claude/**)");
     expect(s.env.LIFEOS_DIR).toBe(join(fresh, "LIFEOS"));
     const plan = JSON.parse(run([join(LIFEOS, "Tools", "Uninstall.ts"), "--config-root", fresh, "--skill-root", LIFEOS, "--home", home, "--purge-user"], fresh).stdout.toString());
     expect(plan.settings.removeAllow).toBe(s.permissions.allow.length);
@@ -212,6 +279,110 @@ describe("the settings CLIs under a non-default root", () => {
     mergesCleanly(merge());
   });
 
+  test("InstallSettings recognises an unnormalised spelling of the default root", () => {
+    const { home, work, run } = setup();
+    rmSync(join(work, "settings.json"), { force: true });
+    expect(run([join(LIFEOS, "Tools", "InstallSettings.ts"), "--config-root", `${home}//.claude/.`, "--skill-root", LIFEOS, "--apply"], work).exitCode).toBe(0);
+    const s = read(join(work, "settings.json"));
+    expect(s.permissions.allow).toContain("Edit(~/.claude/**)");
+    expect(s.permissions.deny).not.toContain("Edit(~/.claude/**)");
+  });
+
+  test("deleting one of the root's write denies by hand does not stop the merge", () => {
+    const { settings, user, merge } = setup();
+    mergesCleanly(merge());
+    edit(settings, (s) => { s.permissions.deny = s.permissions.deny.filter((r: string) => r !== "Bash(cp *~/.claude/*)"); });
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+    expect(read(user)).toEqual({});
+    expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
+  test("a pinned array in a shared overlay carries none of the Max root's rules into the work install", () => {
+    const { root, work, settings, user, merge } = setup();
+    mergesCleanly(merge());
+    const dropped = template().permissions.deny[0];
+    edit(settings, (s) => {
+      s.permissions.deny = s.permissions.deny.filter((r: string) => r !== dropped);
+      s.permissions.allow = s.permissions.allow.filter((r: string) => r !== "Bash(cat:*)");
+    });
+    mergesCleanly(merge());
+    const overlay = read(user);
+    expect(Array.isArray(overlay.permissions.deny)).toBe(true);
+    expect([...strings(overlay.permissions.deny), ...strings(overlay.permissions.allow)].filter((r) => r.includes(".claude-max"))).toEqual([]);
+    expect(strings(overlay.permissions.deny).filter((r) => defaultRootWriteDenies(join(root, "..")).includes(r))).toEqual([]);
+    expect(overlay.permissions.allow).toContain("Edit(~/.claude/**)");
+    const maxOut = read(settings);
+    expect(maxOut.permissions.deny).not.toContain(dropped);
+    expect(maxOut.permissions.allow).not.toContain("Bash(cat:*)");
+    expect(maxOut.permissions.deny).toContain("Edit(~/.claude/**)");
+    expect(maxOut.permissions.allow).toContain("Edit(~/.claude-max/**)");
+    mergesCleanly(merge());
+    expect(read(settings)).toEqual(maxOut);
+    copyFileSync(user, join(work, "LIFEOS", "USER", "CONFIG", "settings.user.json"));
+    mergesCleanly(merge(work, work));
+    const workOut = read(join(work, "settings.json"));
+    expect(workOut.permissions.deny).not.toContain("Edit(~/.claude/**)");
+    expect(workOut.permissions.allow).toContain("Edit(~/.claude/**)");
+    expect(strings(workOut.permissions.deny).filter((r) => r.includes(".claude-max"))).toEqual([]);
+  });
+
+  test("deleting only the original of a deny the root copies does not stop the merge", () => {
+    const { settings, user, merge } = setup();
+    mergesCleanly(merge());
+    edit(settings, (s) => { s.permissions.deny = s.permissions.deny.filter((r: string) => r !== "Bash(cat ~/.claude/.env)"); });
+    mergesCleanly(merge());
+    expect(read(user)).toEqual({});
+    expect(read(settings).permissions.deny).toContain("Bash(cat ~/.claude/.env)");
+  });
+
+  test("a rule put back by hand after a pin is never silently dropped, at the default root and at Max", () => {
+    for (const which of ["work", "max"] as const) {
+      const s0 = setup();
+      const r = which === "work" ? s0.work : s0.root;
+      const out = join(r, "settings.json");
+      const merge = () => s0.merge(r, r);
+      mergesCleanly(merge());
+      edit(out, (s) => { s.permissions.deny = s.permissions.deny.filter((x: string) => !/^Bash\(rm -rf ~\/\.claude(-max)?\)$/.test(x)); });
+      mergesCleanly(merge());
+      expect(read(out).permissions.deny).not.toContain("Bash(rm -rf ~/.claude)");
+      edit(out, (s) => s.permissions.deny.push("Bash(rm -rf ~/.claude)"));
+      merge();
+      merge();
+      expect(read(out).permissions.deny).toContain("Bash(rm -rf ~/.claude)");
+    }
+  });
+
+  test("a user's own write deny at a root inside ~/.claude is backported and kept", () => {
+    const { settings, user, merge } = setup(".claude/profiles/work");
+    mergesCleanly(merge());
+    edit(settings, (s) => s.permissions.deny.push("Bash(cp *~/.claude/*)"));
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+    expect(read(user).permissions.deny).toEqual({ __merge: "append", values: ["Bash(cp *~/.claude/*)"] });
+    expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
+  test("rules from the overlay and hand edits reach the overlay in their ~/.claude form only", () => {
+    const { settings, user, merge } = setup();
+    write(user, { permissions: { allow: { __merge: "append", values: ["Bash(ls ~/.claude/notes)"] }, deny: { __merge: "append", values: ["Bash(rm ~/.claude/notes)"] } } });
+    mergesCleanly(merge());
+    edit(settings, (s) => {
+      s.permissions.allow.push("Bash(foo:*)");
+      s.permissions.deny = s.permissions.deny.filter((x: string) => x !== template().permissions.deny[0]);
+    });
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+    const overlay = JSON.stringify(read(user));
+    expect(overlay).not.toContain(".claude-max");
+    expect(overlay).toContain("Bash(ls ~/.claude/notes)");
+    expect(overlay).toContain("Bash(rm ~/.claude/notes)");
+    const out = read(settings);
+    expect(out.permissions.allow).toContain("Bash(ls ~/.claude-max/notes)");
+    expect(out.permissions.deny).toContain("Bash(rm ~/.claude/notes)");
+    expect(out.permissions.deny).toContain("Bash(rm ~/.claude-max/notes)");
+  });
+
   test("MergeSettings takes the root from --output, not from CLAUDE_CONFIG_DIR", () => {
     const { root, work, merge } = setup();
     mergesCleanly(merge(work, root));
@@ -219,5 +390,8 @@ describe("the settings CLIs under a non-default root", () => {
     expect(out.env.LIFEOS_DIR).toBe(join(work, "LIFEOS"));
     expect(out.permissions.allow).toContain("Edit(~/.claude/**)");
     expect(out.permissions.allow).not.toContain("Edit(~/.claude-max/**)");
+    expect(out.permissions.deny).not.toContain("Edit(~/.claude/**)");
+    mergesCleanly(merge());
+    expect(read(join(root, "settings.json")).permissions.deny).toContain("Edit(~/.claude/**)");
   });
 });

@@ -28,7 +28,7 @@
 
 import { copyFileSync, existsSync, readFileSync } from "node:fs";
 import { atomicWriteText } from "./lib/atomic-write";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { homedir } from "node:os";
 import { refuseDevInstallWrites } from "./InstallEngine";
 import { expandEnvValue, expandLeadingHome, rebaseConfigRootRules } from "./lib/env-expand";
@@ -46,7 +46,7 @@ function parseArgs(): Args {
   };
   const home = process.env.HOME || homedir(); // public issue #1729, @umair-a11y
   return {
-    configRoot: get("--config-root") || process.env.CLAUDE_CONFIG_DIR || join(home, ".claude"),
+    configRoot: resolve(get("--config-root") || process.env.CLAUDE_CONFIG_DIR || join(home, ".claude")),
     skillRoot: get("--skill-root") || join(import.meta.dir, ".."),
     apply: a.includes("--apply"),
     allowDev: a.includes("--allow-dev"),
