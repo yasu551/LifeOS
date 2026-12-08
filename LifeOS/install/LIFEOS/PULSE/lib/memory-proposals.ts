@@ -231,7 +231,7 @@ function stampTarget(absPath: string): void {
   }
 }
 
-export function insertProposalEntry(current: string, editText: string, ts: string, kind: ProposalTargetKind): string {
+export function insertProposalEntry(current: string, editText: string, ts: string, kind: ProposalTargetKind | null): string {
   if (kind === "projects") {
     const withRow = appendProjectsTableRow(current, editText.trim());
     if (withRow !== null) return withRow;
@@ -260,7 +260,7 @@ function appendProjectsTableRow(current: string, row: string): string | null {
 export function applyProposalEdit(
   targetFile: string,
   editText: string,
-  meta: { proposalId?: string; confidence?: number; source?: string } = {},
+  meta: { proposalId?: string; confidence?: number; source?: string; humanDecision?: boolean } = {},
 ): { ok: true } | { ok: false; reason: string } {
   // A proposal's targetFile is root-relative (e.g. "LIFEOS/USER/CONFIG/OPERATIONAL_PREFERENCES.md").
   // Resolve it against ~/.claude so it works regardless of the process CWD: the Pulse server runs
@@ -279,7 +279,8 @@ export function applyProposalEdit(
   try {
     const current = readFileSync(resolved, "utf8");
     const ts = new Date().toISOString();
-    const next = insertProposalEntry(current, editText, ts, inferProposalKind(targetFile));
+    // Reviewer auto-applies come from model output over transcripts, so only a human decision may join the Projects Table.
+    const next = insertProposalEntry(current, editText, ts, meta.humanDecision ? inferProposalKind(targetFile) : null);
     // Content-carrying audit event BEFORE the write, fail-closed (Phase 1.5,
     // 20260816-cortex-ledger-build): auto-applied proposals are robot writes to
     // identity-class files — the highest blast radius in the memory system — so
@@ -361,6 +362,7 @@ function resolve(
       proposalId: id,
       ...(row.confidence !== undefined ? { confidence: row.confidence } : {}),
       source: "ProposalDecide",
+      humanDecision: true,
     });
     if (!applied.ok) return { ok: false, reason: applied.reason };
   }
