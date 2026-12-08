@@ -49,7 +49,7 @@ export function configRootRewriter(home: string, configRoot: string) {
   // A root inside ~/.claude still starts with it; skip what is already moved so a second pass changes nothing.
   const alreadyMoved = insideSuffix ? `(?!${insideSuffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^\\w.-]|$))` : "";
   // Excludes look-alikes such as ~/.claude-max and ~/.claude.json.
-  const pattern = "~/\\.claude" + alreadyMoved + String.raw`(?![\w-]|\.\w)`;
+  const pattern = String.raw`(?<![\w.~/-])~/\.claude` + alreadyMoved + String.raw`(?![\w-]|\.\w)`;
   return {
     tooBroad,
     insideDefaultRoot: insideSuffix !== null,

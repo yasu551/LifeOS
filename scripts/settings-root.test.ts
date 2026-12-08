@@ -426,6 +426,43 @@ describe("the settings CLIs under a non-default root", () => {
     expect(read(join(work, "settings.json")).permissions.deny).toContain("Bash(cp *~/.claude/*)");
   });
 
+  test("a rule naming ~/.claude glued to a flag stays in that form through a backport", () => {
+    const { settings, user, merge } = setup();
+    write(user, { permissions: { allow: { __merge: "append", values: ["Bash(curl -o~/.claude/f *)"] }, deny: { __merge: "append", values: ["Bash(tar -C~/.claude x)"] } } });
+    mergesCleanly(merge());
+    edit(settings, (s) => { s.permissions.allow.push("Bash(foo:*)"); s.permissions.deny.push("Bash(bar:*)"); });
+    mergesCleanly(merge());
+    expect(JSON.stringify(read(user))).not.toContain(".claude-max");
+    expect(read(user).permissions.allow.values).toContain("Bash(curl -o~/.claude/f *)");
+  });
+
+  test("an overlay write deny also deleted from settings.json stays an append, not a pin", () => {
+    const { settings, user, merge } = setup();
+    mergesCleanly(merge());
+    write(user, { permissions: { deny: { __merge: "append", values: ["Bash(cp *~/.claude/*)"] } } });
+    edit(settings, (s) => { s.permissions.deny = s.permissions.deny.filter((r: string) => r !== "Bash(cp *~/.claude/*)"); });
+    mergesCleanly(merge());
+    expect(read(user)).toEqual({ permissions: { deny: { __merge: "append", values: ["Bash(cp *~/.claude/*)"] } } });
+    expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude/*)");
+  });
+
+  test("a hand-added deny on writes into the install's own root is kept", () => {
+    const { settings, user, merge } = setup();
+    mergesCleanly(merge());
+    edit(settings, (s) => s.permissions.deny.push("Bash(cp *~/.claude-max/*)"));
+    mergesCleanly(merge());
+    mergesCleanly(merge());
+    expect(read(user).permissions.deny).toEqual({ __merge: "append", values: ["Bash(cp *~/.claude-max/*)"] });
+    expect(read(settings).permissions.deny).toContain("Bash(cp *~/.claude-max/*)");
+  });
+
+  test("SettingsBackport without a snapshot skips before reading a malformed overlay", () => {
+    const { root, settings, user, run } = setup();
+    write(settings, template());
+    write(user, { permissions: { allow: { __merge: "bogus" } } });
+    expect(run([join(LIFEOS, "install", "LIFEOS", "TOOLS", "SettingsBackport.ts")], root).exitCode).toBe(0);
+  });
+
   test("rules from the overlay and hand edits reach the overlay in their ~/.claude form only", () => {
     const { settings, user, merge } = setup();
     write(user, { permissions: { allow: { __merge: "append", values: ["Bash(ls ~/.claude/notes)"] }, deny: { __merge: "append", values: ["Bash(rm ~/.claude/notes)"] } } });

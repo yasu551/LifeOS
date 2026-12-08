@@ -266,7 +266,7 @@ export function configRootRewriter(home: string, configRoot: string) {
   // A root inside ~/.claude still starts with it; skip what is already moved so a second pass changes nothing.
   const alreadyMoved = insideSuffix ? `(?!${insideSuffix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:[^\\w.-]|$))` : "";
   // Excludes look-alikes such as ~/.claude-max and ~/.claude.json.
-  const pattern = "~/\\.claude" + alreadyMoved + String.raw`(?![\w-]|\.\w)`;
+  const pattern = String.raw`(?<![\w.~/-])~/\.claude` + alreadyMoved + String.raw`(?![\w-]|\.\w)`;
   return {
     tooBroad,
     insideDefaultRoot: insideSuffix !== null,
@@ -357,6 +357,8 @@ export function unrebaseConfigRootRules(settings: Record<string, unknown>, home:
       if (typeof x !== "string") { out.push(x); continue; }
       if (dropWrites && rw.workRootDenies.includes(x) && !sourceDeny.includes(x)) continue;
       const original = rw.tooBroad ? x : rw.restoreRoot(x);
+      // The rebase never copies a write deny, so a rule restoring to one was written as it stands.
+      if (dropWrites && original !== x && rw.workRootDenies.includes(original)) { out.push(x); continue; }
       if (original !== x) {
         if (dropCopies && list.includes(original)) continue;
         fromMoved.add(original);
